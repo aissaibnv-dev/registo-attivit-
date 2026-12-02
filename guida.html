@@ -5,6 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Guida">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="guida-icon.png">
 <link rel="icon" type="image/png" href="guida-icon.png">
 <style>
@@ -129,6 +130,59 @@ body{padding-top:0!important;padding-bottom:calc(env(safe-area-inset-bottom,0px)
 .tabs button svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tabs button.on{color:var(--tx)}
 #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+
+/* ===== STILE MONDAINE (orologio ferroviario svizzero) — solo aspetto, struttura invariata ===== */
+:root{color-scheme:light;--bg:#fff;--surface:#fff;--tx:#0b0b0b;--mu:#6a6a6a;--bd:#dcdcdc;--rd:#d4001a;--gr:#1f7a44;--yl:#a87500;--ac:#e2001a;
+ --out:0 0 0 0 transparent;--out-sm:0 0 0 0 transparent;--in:0 0 0 0 transparent}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0a0a0a;--surface:#0a0a0a;--tx:#f4f4f2;--mu:#9a9a96;--bd:#2c2c2a;--rd:#ff4a5a;--gr:#5fc08a;--yl:#e6b422;--ac:#e2001a;
+ --out:0 0 0 0 transparent;--out-sm:0 0 0 0 transparent;--in:0 0 0 0 transparent}}
+html,body{font-family:"Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif;font-weight:400;background:var(--bg)}
+h2{color:var(--tx);font-size:10px;font-weight:700;letter-spacing:.18em}
+.big{font-weight:700;letter-spacing:-.04em}
+.mu{color:var(--mu)}
+.card{padding:16px 0 22px;margin:0 0 8px;border:0!important;border-top:2px solid var(--tx)!important;border-radius:0;background:none;box-shadow:none}
+.card .card{padding:12px 0;border-top:1px solid var(--bd)!important;box-shadow:none;border-radius:0}
+.card:last-child{margin-bottom:8px}
+.g{gap:0 14px}
+.g>div{padding:12px 0 10px;border:0;border-top:1px solid var(--bd);border-radius:0;background:none;box-shadow:none}
+.g b{font-weight:700;letter-spacing:-.04em}
+.g span{color:var(--mu);font-weight:700;letter-spacing:.12em}
+label{color:var(--mu);font-weight:700;letter-spacing:.14em}
+input:not([type=checkbox]),select{border:1.5px solid var(--tx)!important;border-radius:2px;background:var(--bg)!important;box-shadow:none}
+input:focus,select:focus{box-shadow:none;border-color:var(--ac)!important}
+input[type=checkbox]{accent-color:var(--ac)}
+.ck{border:1px solid var(--bd);border-radius:2px;background:none;box-shadow:none}
+.btn{border-radius:2px;background:var(--tx);color:var(--bg);box-shadow:none;font-weight:700;letter-spacing:.12em}
+.btn:active{transform:none;opacity:.82;box-shadow:none}
+.btn.s{background:var(--bg);color:var(--tx);border:1.5px solid var(--tx);box-shadow:none}
+.btn.d{background:var(--bg);color:var(--rd);border:1.5px solid var(--rd);box-shadow:none}
+.row{margin:0;padding:11px 0;border:0!important;border-bottom:1px solid var(--bd)!important;border-radius:0;background:none;box-shadow:none}
+.row:last-child{border-bottom:0!important}
+.row .l>div:first-child{font-weight:700}
+.row .r{font-weight:700;letter-spacing:.04em}
+.tap:active{transform:none;opacity:.6}
+.bar{height:8px;margin-top:9px;border-radius:0;background:var(--bd);box-shadow:none}
+.bar i,.bar i.bad{border-radius:0}
+.bar i{background:var(--tx)}.bar i.bad{background:var(--rd)}
+.nav{margin:0 0 14px;padding:0 0 4px;border:0;border-radius:0;background:none;box-shadow:none}
+.nav b{font-weight:700;letter-spacing:.16em}
+.ib{width:38px;height:38px;border:1.5px solid var(--tx);border-radius:2px;background:var(--bg);box-shadow:none;color:var(--tx)}
+.ib:active{background:var(--tx);color:var(--bg);box-shadow:none}
+#top{padding-bottom:20px}
+#top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;
+ background:repeating-linear-gradient(90deg,var(--tx) 0 3px,transparent 3px 40px) left bottom/100% 9px no-repeat,repeating-linear-gradient(90deg,var(--tx) 0 1.5px,transparent 1.5px 8px) left bottom/100% 4px no-repeat}
+#top b{font-weight:700;letter-spacing:.16em}
+#top b::before{content:"";display:inline-block;width:22px;height:11px;margin-right:10px;background:var(--ac);vertical-align:-1px}
+#scrim{background:rgba(0,0,0,.45)}
+.tabs{border-radius:0;border:0;border-right:2px solid var(--tx);background:var(--bg);box-shadow:none;gap:0}
+.dh{padding:2px 6px 18px;margin-bottom:10px;border-bottom:2px solid var(--tx)}
+.dh .lg{border:2px solid var(--tx);background:var(--bg);box-shadow:none}
+.dh .lg svg{stroke:var(--tx)}
+.dh b{font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.dh small{color:var(--mu)}
+.tabs button{padding:15px 14px;border-radius:0;border-bottom:1px solid var(--bd);border-left:6px solid transparent;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.tabs button.on{background:var(--tx);color:var(--bg);border-left-color:var(--ac);box-shadow:none}
+#toast{border-radius:2px;background:var(--tx);color:var(--bg);box-shadow:none;font-weight:700;letter-spacing:.04em}
 </style></head><body>
 <div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b id="tt">Giorni</b></div>
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
