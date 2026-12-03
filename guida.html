@@ -209,7 +209,13 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function nf(n,d){return n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function pad(n){return String(n).padStart(2,'0')}
 function th(s){if(!s)return null;var a=s.split(':');return(+a[0])+(+a[1]||0)/60+(+a[2]||0)/3600}
-function worked(e){var a=th(e.i),b=th(e.o);if(a==null||b==null)return null;var h=b-a;if(h<0)h+=24;return h}
+function endn(e){return e.od&&e.od>e.d?dn(e.od):dn(e.d)}
+function multi(e){return !!(e.od&&e.od>e.d&&!e.ty)}
+function worked(e){var a=th(e.i),b=th(e.o);if(a==null||b==null)return null;var n=multi(e)?endn(e)-dn(e.d):0,h=b-a+n*24;if(h<0)h+=24;return h}
+function gm2(e){if(!multi(e))return 0;var m=/^(\d{1,2}):(\d{2})$/.exec((e.gd2||'').trim());return m?(+m[1])*60+(+m[2]):0}
+function segs(e){var w=worked(e);if(w==null)return[];if(!multi(e))return[{d:e.d,h:w}];var s=th(e.i),t=s+w,n=endn(e)-dn(e.d),r=[];for(var k=0;k<=n;k++)r.push({d:fromDn(dn(e.d)+k),h:ov(s,t,24*k,24*k+24)});return r}
+function ents2(k){return db.g.filter(function(e){return e.d.indexOf(k)===0||(multi(e)&&e.od.indexOf(k)===0)}).sort(function(a,b){return a.d.localeCompare(b.d)||(a.i||'').localeCompare(b.i||'')})}
+function rowsOf(k){var r=[];ents2(k).forEach(function(e){if(e.d.indexOf(k)===0)r.push({e:e,dt:e.d,c:null});if(multi(e)){for(var n=dn(e.d)+1;n<=dn(e.od);n++){var c=fromDn(n);if(c.indexOf(k)===0)r.push({e:e,dt:c,c:c})}}});r.sort(function(a,b){return a.dt.localeCompare(b.dt)||((a.c?1:0)-(b.c?1:0))||(a.e.i||'').localeCompare(b.e.i||'')});return r}
 function gm(e){var m=/^(\d{1,2}):(\d{2})$/.exec((e.gd||'').trim());return m?(+m[1])*60+(+m[2]):0}
 function hm(m){m=Math.round(m);return Math.floor(m/60)+':'+pad(m%60)}
 function hrs(h){return hm(h*60)}
@@ -226,31 +232,47 @@ function nav(){return '<div class="nav"><button class="ib" data-m="-1">‹</butt
 function entsOf(k){return db.g.filter(function(e){return e.d.indexOf(k)===0}).sort(function(a,b){return a.d.localeCompare(b.d)||(a.i||'').localeCompare(b.i||'')})}
 function byId(id){return db.g.filter(function(e){return e.id===id})[0]}
 function ov(a,b,c,d){return Math.max(0,Math.min(b,d)-Math.max(a,c))}
-function us(e){var w=worked(e);if(w==null)return null;var s=th(e.i),t=s+w,F=ov(s,t,0,5)+ov(s,t,24,29);return{F:F,t:(w>=6-1e-9&&F>=5-1e-9)?1:0,f:F>=3-1e-9?1:0}}
-function gsum(a,b){var s=0;db.g.forEach(function(e){var n=dn(e.d);if(n>=a&&n<=b)s+=gm(e)});return s}
-function mstats(k){var o={ore:0,nf:0,sab:0,gl:0,km:0,tu:0,fi:0,fa:0,g:0,fm:0,fe:0},seen={},sf={};entsOf(k).forEach(function(e){if(e.ty){if(!sf[e.d+e.ty]){sf[e.d+e.ty]=1;if(e.ty==='f')o.fm++;else o.fe++}return}var w=worked(e),u=us(e);if(e.nf)o.nf++;o.km+=+e.k||0;o.g+=gm(e);if(w!=null&&w>0){o.ore+=w;if(!seen[e.d]){seen[e.d]=1;o.gl++;if(wd(e.d)===6)o.sab++}}if(u){o.tu+=u.t;o.fi+=u.f;o.fa+=u.F}});return o}
+function us(e){var w=worked(e);if(w==null)return null;var s=th(e.i),t=s+w,F=0,Fk=[],k;for(k=0;24*k<t;k++){var f=ov(s,t,24*k,24*k+5);Fk.push(f);F+=f}
+ var t1=(w>=6-1e-9&&F>=5-1e-9)?1:0,f1=F>=3-1e-9?1:0;
+ if(multi(e)){var c5=0,c3=0;Fk.forEach(function(f){if(f>=5-1e-9)c5++;if(f>=3-1e-9)c3++});if(w>=6-1e-9&&c5>t1)t1=c5;if(c3>f1)f1=c3}
+ return{F:F,t:t1,f:f1}}
+function gsum(a,b){var s=0;db.g.forEach(function(e){var n=dn(e.d);if(n>=a&&n<=b)s+=gm(e);var g2=gm2(e);if(g2){var n2=dn(e.od);if(n2>=a&&n2<=b)s+=g2}});return s}
+function mstats(k){var o={ore:0,nf:0,sab:0,gl:0,km:0,tu:0,fi:0,fa:0,g:0,fm:0,fe:0},seen={},sf={};ents2(k).forEach(function(e){if(e.ty){if(!sf[e.d+e.ty]){sf[e.d+e.ty]=1;if(e.ty==='f')o.fm++;else o.fe++}return}
+ if(e.d.indexOf(k)===0){var u=us(e);if(e.nf)o.nf++;o.km+=+e.k||0;o.g+=gm(e);if(u){o.tu+=u.t;o.fi+=u.f;o.fa+=u.F}}
+ if(multi(e)&&e.od.indexOf(k)===0)o.g+=gm2(e);
+ segs(e).forEach(function(s){if(s.d.indexOf(k)===0&&s.h>0){o.ore+=s.h;if(!seen[s.d]){seen[s.d]=1;o.gl++;if(wd(s.d)===6)o.sab++}}})});return o}
 
 /* ---- GIORNI ---- */
-function dayRow(e){var w=worked(e),dest=e.ty==='f'?'Fermo aziendale':e.ty==='v'?'Ferie':e.a?e.a+(e.z?' · '+e.z:''):(e.p||'—');
- var pl=e.t?e.t+(e.tr?' + '+e.tr:''):'';var l2=w!=null?(pl?pl+' · ':'')+e.i.slice(0,5)+'–'+e.o.slice(0,5)+(e.gd?' · guida '+e.gd:'')+(e.nf?' · notte fuori':''):(e.nf?'notte fuori':'');
+function dayRow(e,cd){var w=worked(e),mu=multi(e),sg=segs(e),dest,pl=e.t?e.t+(e.tr?' + '+e.tr:''):'',l2,hh=w;
+ if(cd){var last=cd===e.od,sd=sg.filter(function(x){return x.d===cd})[0];hh=sd?sd.h:null;
+  var t1=dm(cd)+' '+GG[wd(cd)]+' · '+(last?'chiusura viaggio':'viaggio in corso')+(last&&e.r?' · rientro a '+esc(e.r):'');
+  var t2=(last&&e.o?'chiuso alle '+e.o.slice(0,5):'continua')+' · aperto '+dm(e.d)+(e.p?' da '+esc(e.p):'')+(last&&gm2(e)?' · guida '+hm(gm2(e)):'')+(pl?' · '+pl:'');
+  return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+t1+(e.pr?' <span class="bad">●</span>':'')+'</div><div class="mu">'+t2+'</div></div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
+ if(mu){var s0=sg[0];hh=s0?s0.h:null;dest=[e.p,e.a,e.r].filter(Boolean).join(' → ')||'—';if(e.z)dest+=' · '+e.z;
+  l2=(pl?pl+' · ':'')+'aperto '+dm(e.d)+(e.i?' '+e.i.slice(0,5):'')+' · chiuso '+dm(e.od)+(e.o?' '+e.o.slice(0,5):'')+(w!=null?' · totale '+hrs(w):'')+(e.gd?' · guida '+e.gd:'')+(e.gd2?' + '+e.gd2:'')+(e.nf?' · notte fuori':'');
+ }else{dest=e.ty==='f'?'Fermo aziendale':e.ty==='v'?'Ferie':e.a?e.a+(e.z?' · '+e.z:''):(e.p||'—');
+  l2=w!=null?(pl?pl+' · ':'')+e.i.slice(0,5)+'–'+e.o.slice(0,5)+(e.gd?' · guida '+e.gd:'')+(e.nf?' · notte fuori':''):(e.nf?'notte fuori':'')}
  if(e.ty)l2=e.n||'';
- return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+dm(e.d)+' '+GG[wd(e.d)]+' · '+esc(dest)+(e.pr?' <span class="bad">●</span>':'')+'</div>'+(l2?'<div class="mu">'+l2+'</div>':'')+'</div><div class="r">'+(w!=null?hrs(w):'')+'</div></div>'}
+ return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+dm(e.d)+' '+GG[wd(e.d)]+' · '+esc(dest)+(e.pr?' <span class="bad">●</span>':'')+'</div>'+(l2?'<div class="mu">'+l2+'</div>':'')+'</div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
 function formDay(){var e=ui.ed!=null?(byId(ui.ed)||{}):{},sp=!!e.ty;
- return '<div class="card"><h2>'+(ui.ed!=null?'Modifica giorno':'Nuovo giorno')+'</h2><label>Data</label><input id="fd" type="date"><label>Tipo di giorno</label><select id="fy"><option value="">Lavoro</option><option value="f">Fermo aziendale</option><option value="v">Ferie</option></select><div id="wf" class="'+(sp?'hid':'')+'"><label>Camion (targa)</label><select id="ft">'+vOpts('c',e.t)+'</select><label>Rimorchio (targa)</label><select id="ftr">'+vOpts('r',e.tr)+'</select><div class="mu" style="margin-top:8px">Camion e rimorchi si aggiungono dalla scheda Altro, sezione Mezzi.</div><label>Partenza</label><input id="fp"><label>Arrivo</label><input id="fa"><label>Tipologia merce</label><input id="fm"><label>Azienda (ritorno scarico/carico)</label><input id="fz"><label>Km</label><input id="fk" inputmode="numeric"><label>Ora entrata</label><input id="fi" type="time" step="1"><label>Ora uscita</label><input id="fo" type="time" step="1"><label>Guida giornaliera (h:mm)</label><input id="fgd" placeholder="es. 8:09"><label>Spesa lavorativa (€)</label><input id="fsp" inputmode="decimal"><div class="ck"><input id="fnf" type="checkbox"><span>Notte fuori</span></div><div class="ck"><input id="fpr" type="checkbox"><span>Azienda problematica</span></div></div><label>Note</label><input id="fn"><button class="btn" id="sg">Salva</button>'+(ui.ed!=null?'<button class="btn d" id="dg">Elimina</button>':'')+'<button class="btn s" id="cg">Annulla</button></div>'}
-function fillDay(){var e=ui.ed!=null?byId(ui.ed):{d:ui.fd};e=e||{d:ui.fd};$('#fd').value=e.d||ui.fd;[['ty','fy'],['t','ft'],['tr','ftr'],['p','fp'],['a','fa'],['m','fm'],['z','fz'],['k','fk'],['i','fi'],['o','fo'],['gd','fgd'],['sp','fsp'],['n','fn']].forEach(function(p){$('#'+p[1]).value=e[p[0]]==null?'':e[p[0]]});$('#fnf').checked=!!e.nf;$('#fpr').checked=!!e.pr}
-function renderGiorni(){var ks=entsOf(cur),st=mstats(cur),h=nav();
+ return '<div class="card"><h2>'+(ui.ed!=null?'Modifica giorno':'Nuovo giorno')+'</h2><label>Data</label><input id="fd" type="date"><label>Tipo di giorno</label><select id="fy"><option value="">Lavoro</option><option value="f">Fermo aziendale</option><option value="v">Ferie</option></select><div id="wf" class="'+(sp?'hid':'')+'"><label>Camion (targa)</label><select id="ft">'+vOpts('c',e.t)+'</select><label>Rimorchio (targa)</label><select id="ftr">'+vOpts('r',e.tr)+'</select><div class="mu" style="margin-top:8px">Camion e rimorchi si aggiungono dalla scheda Altro, sezione Mezzi.</div><label>Partenza</label><input id="fp"><label>Arrivo</label><input id="fa"><label>Tipologia merce</label><input id="fm"><label>Azienda (ritorno scarico/carico)</label><input id="fz"><label>Km</label><input id="fk" inputmode="numeric"><label>Ora entrata</label><input id="fi" type="time" step="1"><label>Data uscita (vuota se finisce lo stesso giorno)</label><input id="fod" type="date"><label>Ora uscita</label><input id="fo" type="time" step="1"><label>Rientro a (facoltativo)</label><input id="fr"><label>Guida giornaliera (h:mm)</label><input id="fgd" placeholder="es. 8:09"><label>Guida del giorno di uscita (h:mm, solo se il viaggio continua)</label><input id="fgd2" placeholder="es. 3:00"><label>Spesa lavorativa (€)</label><input id="fsp" inputmode="decimal"><div class="ck"><input id="fnf" type="checkbox"><span>Notte fuori</span></div><div class="ck"><input id="fpr" type="checkbox"><span>Azienda problematica</span></div></div><label>Note</label><input id="fn"><button class="btn" id="sg">Salva</button>'+(ui.ed!=null?'<button class="btn d" id="dg">Elimina</button>':'')+'<button class="btn s" id="cg">Annulla</button></div>'}
+function fillDay(){var e=ui.ed!=null?byId(ui.ed):{d:ui.fd};e=e||{d:ui.fd};$('#fd').value=e.d||ui.fd;[['ty','fy'],['t','ft'],['tr','ftr'],['p','fp'],['a','fa'],['m','fm'],['z','fz'],['k','fk'],['i','fi'],['o','fo'],['od','fod'],['r','fr'],['gd','fgd'],['gd2','fgd2'],['sp','fsp'],['n','fn']].forEach(function(p){$('#'+p[1]).value=e[p[0]]==null?'':e[p[0]]});$('#fnf').checked=!!e.nf;$('#fpr').checked=!!e.pr}
+function renderGiorni(){var ks=entsOf(cur),rl=rowsOf(cur),st=mstats(cur),h=nav();
  var al=valerts();if(al.length)h+='<div class="card"><h2>Scadenze mezzi</h2>'+al.map(function(x){return'<div class="row"><span>'+esc(x.t)+' · '+x.w+'</span><span class="'+(x.l<0?'bad':'wn')+'">'+(x.l<0?'scaduta da '+(-x.l)+' giorni':x.l===0?'scade oggi':'tra '+x.l+' giorni')+'</span></div>'}).join('')+'</div>';
  h+='<div class="card"><div class="g"><div><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+hrs(st.ore)+'</b><span>ore lavorate</span></div>'+(st.fm||st.fe?'<div><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div>':'')+'</div>'+(ui.form?'':'<button class="btn" id="ng">+ Giorno</button>')+'</div>';
  if(ui.form)h+=formDay();
  h+='<div class="card"><h2>Registro ('+ks.length+')</h2>';
- if(!ks.length)h+='<div class="mu">Nessun giorno registrato in questo mese.</div>';
- ks.slice().reverse().forEach(function(e){h+=dayRow(e)});
+ if(!rl.length)h+='<div class="mu">Nessun giorno registrato in questo mese.</div>';
+ rl.slice().reverse().forEach(function(r){h+=dayRow(r.e,r.c)});
  $('#v-giorni').innerHTML=h+'</div>';
  if(ui.form)fillDay()}
 
 /* ---- GUIDA ---- */
 function renderGuida(){var ks=entsOf(cur),h=nav(),tg=0,tw=0,days={};
- ks.forEach(function(e){var w=worked(e),o=days[e.d]||(days[e.d]={g:0,w:0,i:null,o:null});tg+=gm(e);o.g+=gm(e);if(w!=null){tw+=w;o.w+=w}if(e.i&&(o.i==null||e.i<o.i))o.i=e.i;if(e.o)o.o=e.o});
+ ents2(cur).forEach(function(e){function D(d){return days[d]||(days[d]={g:0,w:0,i:null,o:null})}var mu=multi(e);
+ if(e.d.indexOf(cur)===0){var o=D(e.d);tg+=gm(e);o.g+=gm(e);if(e.i&&(o.i==null||e.i<o.i))o.i=e.i;if(!mu&&e.o)o.o=e.o}
+ if(mu&&e.od.indexOf(cur)===0){var g2=gm2(e),q=D(e.od);tg+=g2;q.g+=g2;if(e.o)q.o=e.o;if(q.i==null||'00:00'<q.i)q.i='00:00'}
+ segs(e).forEach(function(x){if(x.d.indexOf(cur)===0){D(x.d).w+=x.h;tw+=x.h}})});
  h+='<div class="card"><div class="mu">Guida del mese</div><div class="big">'+hm(tg)+'</div><div class="mu">su '+hrs(tw)+' ore lavorate'+(tw>0&&tg>0?' ('+Math.round(tg/60/tw*100)+'% guida)':'')+'</div></div>';
  var first=dn(cur+'-01'),last=dn(shift(cur,1)+'-01')-1,mon=first-wd(cur+'-01')+1,wk='';
  for(var n=mon;n<=last;n+=7){var s=gsum(n,n+6);if(!s)continue;var b=gsum(n-7,n+6),ws=s>3360,wb=b>5400;
@@ -259,7 +281,7 @@ function renderGuida(){var ks=entsOf(cur),h=nav(),tg=0,tw=0,days={};
  h+='<div class="card"><h2>Giorni con guida</h2>';var any=false;
  Object.keys(days).sort().reverse().forEach(function(k){var o=days[k],g=o.g;if(!g)return;any=true;var m0=dn(k)-wd(k)+1,c10=0;for(var i=0;i<7;i++){if(gsum(m0+i,m0+i)>540)c10++}
   var es=g>600?'<span class="bad">oltre 10 h</span>':g>540?(c10>2?'<span class="bad">10 h: '+c10+' volte nella settimana</span>':'10 h ('+c10+'/2 nella settimana)'):'<span class="ok">entro 9 h</span>';
-  h+='<div class="row"><div class="l"><div>'+dm(k)+' '+GG[wd(k)]+' · '+hm(g)+'</div><div class="mu">'+(o.w>0?'su '+hrs(o.w)+' lavorate · '+Math.round(g/60/o.w*100)+'% · entrata '+o.i.slice(0,5)+(o.o?' · uscita '+o.o.slice(0,5):''):'orari non inseriti')+'</div></div><div class="r mu">'+es+'</div></div>'});
+  h+='<div class="row"><div class="l"><div>'+dm(k)+' '+GG[wd(k)]+' · '+hm(g)+'</div><div class="mu">'+(o.w>0?'su '+hrs(o.w)+' lavorate · '+Math.round(g/60/o.w*100)+'% · entrata '+(o.i||'00:00').slice(0,5)+(o.o?' · uscita '+o.o.slice(0,5):''):'orari non inseriti')+'</div></div><div class="r mu">'+es+'</div></div>'});
  if(!any)h+='<div class="mu">Nessuna guida inserita.</div>';
  h+='</div><div class="mu">Controllo orientativo dei soli tempi di guida inseriti: non verifica pause, riposi, guida continuativa o deroghe. Controlla sempre con il tachigrafo.</div>';
  $('#v-guida').innerHTML=h}
@@ -271,7 +293,7 @@ function renderMese(){var st=mstats(cur),h=nav(),T=db.s.h168,ecc=Math.max(0,st.o
  h+='<div class="g" style="margin-top:22px"><div><b>'+st.nf+'</b><span>notti fuori</span></div><div><b>'+st.sab+'</b><span>sabati lavorati</span></div><div><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+nf(st.km,0)+'</b><span>km</span></div><div><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div></div></div>';
  h+='<div class="card"><h2>Tempo usurante · '+mlabel(cur)+'</h2><div class="g"><div><b>'+st.tu+'</b><span>notti a turni</span></div><div><b>'+st.fi+'</b><span>notti fisse</span></div><div><b>'+hrs(st.fa)+'</b><span>ore 00–05</span></div></div></div>';
  var yt=0,rows='';
- for(var m=1;m<=12;m++){var k=yr+'-'+pad(m),s2=mstats(k);yt+=s2.tu;if(!entsOf(k).length)continue;var e2=Math.max(0,s2.ore-T);rows+='<div class="row"><span>'+MESI[m-1]+'</span><span class="'+(e2>0?'bad':'')+'">'+hrs(s2.ore)+' · '+s2.nf+' notti · '+s2.tu+' usur.</span></div>'}
+ for(var m=1;m<=12;m++){var k=yr+'-'+pad(m),s2=mstats(k);yt+=s2.tu;if(!ents2(k).length)continue;var e2=Math.max(0,s2.ore-T);rows+='<div class="row"><span>'+MESI[m-1]+'</span><span class="'+(e2>0?'bad':'')+'">'+hrs(s2.ore)+' · '+s2.nf+' notti · '+s2.tu+' usur.</span></div>'}
  var N=db.s.notti;
  h+='<div class="card"><h2>Notti usuranti a turni · '+yr+'</h2><div class="big">'+yt+' <span style="font-size:20px;color:var(--mu)">/ '+N+'</span></div><div class="bar"><i style="width:'+Math.min(100,yt/N*100)+'%"></i></div><div class="mu" style="margin-top:8px">'+(yt>=N?'<span class="ok">SOGLIA RAGGIUNTA</span>':'Mancano '+(N-yt)+' notti alla soglia')+'</div><div class="mu" style="margin-top:6px">Notte a turni: almeno 6 ore consecutive di lavoro e 5 ore nella fascia 00:00–05:00. Notte fissa: almeno 3 ore nella fascia.</div></div>';
  h+='<div class="card"><h2>Mesi del '+yr+'</h2>'+(rows||'<div class="mu">Nessun dato.</div>')+'</div>';
@@ -356,9 +378,9 @@ PdfDoc.prototype.bytes=function(){var n=this.pg.length,objs=[],i,self=this;
  out+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
  var u=new Uint8Array(out.length);for(i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u};
 
-function pdfMese(){var k=cur,st=mstats(k),T=db.s.h168,ecc=Math.max(0,st.ore-T),yr=k.slice(0,4),ks=entsOf(k),N=db.s.notti,d=new PdfDoc(),tg=0,yt=0,m;
+function pdfMese(){var k=cur,st=mstats(k),T=db.s.h168,ecc=Math.max(0,st.ore-T),yr=k.slice(0,4),ks=ents2(k),N=db.s.notti,d=new PdfDoc(),tg=0,yt=0,m;
  if(!ks.length)return toast('Nessun giorno registrato in questo mese');
- ks.forEach(function(e){tg+=gm(e)});for(m=1;m<=12;m++)yt+=mstats(yr+'-'+pad(m)).tu;
+ tg=st.g;for(m=1;m<=12;m++)yt+=mstats(yr+'-'+pad(m)).tu;
  d.title('Riepilogo mensile — '+mlabel(k),'Generato il '+dmy(today()));
  d.stats([[hrs(st.ore),'ore lavorate',ecc>0],[hm(tg),'ore di guida'],[ecc>0?hrs(ecc):hrs(T-st.ore),ecc>0?'oltre la soglia':'margine sulla soglia',ecc>0],[T+' h','soglia mensile'],
   [st.gl,'giorni lavorati'],[st.nf,'notti fuori'],[st.sab,'sabati lavorati'],[nf(st.km,0),'km'],
@@ -368,11 +390,13 @@ function pdfMese(){var k=cur,st=mstats(k),T=db.s.h168,ecc=Math.max(0,st.ore-T),y
  for(var n=mon;n<=last;n+=7){var s=gsum(n,n+6);if(!s)continue;var b=gsum(n-7,n+6),ws=s>3360,wb=b>5400;wr.push({c:[dm(fromDn(n))+' – '+dm(fromDn(n+6)),hm(s),'56:00',hm(b)+' / 90:00',ws?'SUPERATA 56 h':wb?'SUPERATA 90 h':'ok'],bad:ws||wb})}
  if(wr.length){d.h2('Guida per settimana (lun–dom)');d.table([{w:120},{w:80,a:'r'},{w:70,a:'r'},{w:120,a:'r'},{w:125,a:'r'}],['Settimana','Guida','Limite','2 settimane','Esito'],wr);d.note('Controllo orientativo dei soli tempi di guida inseriti: non verifica pause, riposi, guida continuativa o deroghe. Verificare sempre con il tachigrafo.')}
  d.h2('Registro giornaliero');
- var rows=ks.map(function(e){var w=worked(e),dest,nt=[];
+ var rows=rowsOf(k).map(function(r){var e=r.e,c=r.c,w=worked(e),mu=multi(e),dest,nt=[],dd=c||e.d,sd=segs(e).filter(function(x){return x.d===dd})[0],hh=sd?sd.h:w;
   if(e.ty){dest=e.ty==='f'?'Fermo aziendale':'Ferie';if(e.n)nt.push(e.n);return[dm(e.d)+' '+GG[wd(e.d)],dest,'','','','','',nt.join(' · ')]}
-  dest=e.a?((e.p?e.p+' → ':'')+e.a+(e.z?' · '+e.z:'')):(e.p||'—');if(e.m)dest+='\n'+e.m;
-  if(e.nf)nt.push('notte fuori');if(e.pr)nt.push('azienda segnalata');if(gsum(dn(e.d),dn(e.d))>600)nt.push('guida oltre 10 h');if(e.n)nt.push(e.n);
-  return[dm(e.d)+' '+GG[wd(e.d)],dest.replace(/→/g,'>'),(e.t||'')+(e.tr?' + '+e.tr:''),w!=null?e.i.slice(0,5)+'–'+e.o.slice(0,5):'',w!=null?hrs(w):'',gm(e)?hm(gm(e)):'',e.k?nf(+e.k,0):'',nt.join(' · ')]});
+  if(c){var last=c===e.od;if(e.pr)nt.push('azienda segnalata');if(gsum(dn(c),dn(c))>600)nt.push('guida oltre 10 h');nt.push('viaggio aperto il '+dm(e.d)+(last?', chiuso il '+dm(c):''));if(last&&e.n)nt.push(e.n);
+   return[dm(c)+' '+GG[wd(c)],(last?'Chiusura viaggio':'Viaggio in corso')+(last&&e.r?' · rientro a '+e.r:''),(e.t||'')+(e.tr?' + '+e.tr:''),last&&e.o?'00:00–'+e.o.slice(0,5):'00:00–24:00',hh!=null?hrs(hh):'',last&&gm2(e)?hm(gm2(e)):'','',nt.join(' · ')]}
+  dest=mu?[e.p,e.a,e.r].filter(Boolean).join(' > ')+(e.z?' · '+e.z:''):(e.a?((e.p?e.p+' → ':'')+e.a+(e.z?' · '+e.z:'')):(e.p||'—'));if(e.m)dest+='\n'+e.m;
+  if(e.nf)nt.push('notte fuori');if(e.pr)nt.push('azienda segnalata');if(gsum(dn(e.d),dn(e.d))>600)nt.push('guida oltre 10 h');if(mu)nt.push('viaggio aperto, chiude il '+dm(e.od));if(e.n)nt.push(e.n);
+  return[dm(e.d)+' '+GG[wd(e.d)],dest.replace(/→/g,'>'),(e.t||'')+(e.tr?' + '+e.tr:''),w!=null?(mu?e.i.slice(0,5)+'–24:00':e.i.slice(0,5)+'–'+e.o.slice(0,5)):'',hh!=null?hrs(hh):'',gm(e)?hm(gm(e)):'',e.k?nf(+e.k,0):'',nt.join(' · ')]});
  rows.push({c:['Totale','','','',hrs(st.ore),hm(tg),nf(st.km,0),''],b:true});
  d.table([{w:50},{w:112},{w:80},{w:62},{w:38,a:'r'},{w:38,a:'r'},{w:38,a:'r'},{w:97,ix:6}],['Data','Destinazione','Mezzi','Orario','Ore','Guida','Km','Note'],rows);
  dl('riepilogo_'+k+'.pdf','application/pdf',d.bytes())}
@@ -412,7 +436,8 @@ document.addEventListener('click',function(e){
  if(t.id==='dg'){if(confirm('Eliminare questo viaggio?')){db.g=db.g.filter(function(e){return e.id!==ui.ed});save();ui.form=false;ui.ed=null;renderGiorni()}return}
  if(t.id==='sg'){var dt=$('#fd').value;if(!dt)return toast('Scegli la data');var gd=$('#fgd').value.trim();
   if(gd&&!/^\d{1,2}:\d{2}$/.test(gd))return toast('Guida nel formato h:mm, es. 8:09');
-  var en={id:ui.ed!=null?ui.ed:Date.now(),d:dt,ty:$('#fy').value,t:$('#ft').value,tr:$('#ftr').value,p:$('#fp').value.trim(),a:$('#fa').value.trim(),m:$('#fm').value.trim(),z:$('#fz').value.trim(),k:nv('fk'),i:$('#fi').value,o:$('#fo').value,nf:$('#fnf').checked,sp:nv('fsp'),n:$('#fn').value.trim(),gd:gd,pr:$('#fpr').checked};
+  var gd2=$('#fgd2').value.trim(),od=$('#fod').value;if(gd2&&!/^\d{1,2}:\d{2}$/.test(gd2))return toast('Guida nel formato h:mm, es. 3:00');if(od&&od<dt)return toast('La data di uscita non può essere prima della partenza');if(od===dt)od='';
+  var en={id:ui.ed!=null?ui.ed:Date.now(),d:dt,ty:$('#fy').value,t:$('#ft').value,tr:$('#ftr').value,p:$('#fp').value.trim(),a:$('#fa').value.trim(),m:$('#fm').value.trim(),z:$('#fz').value.trim(),k:nv('fk'),i:$('#fi').value,o:$('#fo').value,nf:$('#fnf').checked,sp:nv('fsp'),n:$('#fn').value.trim(),gd:gd,pr:$('#fpr').checked,od:od,r:$('#fr').value.trim(),gd2:gd2};
   if(en.ty)en={id:en.id,d:dt,ty:en.ty,t:'',tr:'',p:'',a:'',m:'',z:'',k:'',i:'',o:'',nf:false,sp:'',n:en.n,gd:'',pr:false};
   db.g=db.g.filter(function(e){return e.id!==en.id});db.g.push(en);save();cur=dt.slice(0,7);ui.form=false;ui.ed=null;renderGiorni();return toast('Salvato ✓')}
  if(t.id==='nv'){ui.vf=true;ui.ved=null;return renderAltro()}
