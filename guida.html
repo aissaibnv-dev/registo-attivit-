@@ -224,8 +224,9 @@ function aziendeHtml(){var h='<div class="card"><h2>Aziende</h2>';
  if(!ui.zf)h+='<button class="btn" id="nz">+ Azienda</button>';
  return (ui.zf?formZ():'')+h+'</div>'}
 function vOpts(k,sel){var l=db.v.filter(function(m){return m.k===k}).map(function(m){return m.t}).sort();if(sel&&l.indexOf(sel)<0)l.push(sel);return '<option value="">— nessuno —</option>'+l.map(function(t){return '<option>'+esc(t)+'</option>'}).join('')}
+function mezziUso(){var T=today(),best=null,l=[];db.g.forEach(function(e){if(e.ty||(!e.t&&!e.tr)||e.d>T)return;if(best==null||e.d>best)best=e.d});if(best==null)return null;db.g.forEach(function(e){if(e.ty||e.d!==best)return;[e.t,e.tr].forEach(function(x){if(x&&l.indexOf(x)<0)l.push(x)})});return{d:best,l:l}}
 function vleft(d){return d?dn(d)-dn(today()):null}
-function valerts(){var a=[],pm=+db.s.pm||30;db.v.forEach(function(m){[['rev','Revisione'],['ass','Assicurazione']].forEach(function(p){var l=vleft(m[p[0]]);if(l!=null&&l<=pm)a.push({t:m.t,w:p[1],l:l})})});return a.sort(function(x,y){return x.l-y.l})}
+function valerts(only){var a=[],pm=+db.s.pm||30;db.v.forEach(function(m){if(only&&only.indexOf(m.t)<0)return;[['rev','Revisione'],['ass','Assicurazione']].forEach(function(p){var l=vleft(m[p[0]]);if(l!=null&&l<=pm)a.push({t:m.t,w:p[1],l:l})})});return a.sort(function(x,y){return x.l-y.l})}
 try{var raw=localStorage.getItem(KEY);if(raw){var x0=JSON.parse(raw);x0=norm(x0);if(x0&&Array.isArray(x0.g)&&x0.inf&&x0.s)db=x0}}catch(e){}
 var $=function(s){return document.querySelector(s)};
 var ui={form:false,ed:null,inf:false,ied:null,vf:false,ved:null,tab:'giorni'};
@@ -291,7 +292,7 @@ function formDay(){var e=ui.ed!=null?(byId(ui.ed)||{}):{},sp=!!e.ty,hc=sp?'hid':
  +'<button class="btn" id="sg">Salva</button>'+(ui.ed!=null?'<button class="btn d" id="dg">Elimina</button>':'')+'<button class="btn s" id="cg">Annulla</button></div>'}
 function fillDay(){var e=ui.ed!=null?byId(ui.ed):{d:ui.fd};e=e||{d:ui.fd};$('#fd').value=e.d||ui.fd;[['ty','fy'],['t','ft'],['tr','ftr'],['p','fp'],['a','fa'],['m','fm'],['ct','fct'],['z','fz'],['k','fk'],['i','fi'],['o','fo'],['od','fod'],['r','fr'],['gd','fgd'],['gd2','fgd2'],['sp','fsp'],['n','fn']].forEach(function(p){$('#'+p[1]).value=e[p[0]]==null?'':e[p[0]]});$('#fnf').checked=!!e.nf;$('#fpr').checked=!!e.pr}
 function renderGiorni(){var ks=entsOf(cur),rl=rowsOf(cur),st=mstats(cur),h=nav();
- var al=valerts();if(al.length)h+='<div class="card"><h2>Scadenze mezzi</h2>'+al.map(function(x){return'<div class="row"><span>'+esc(x.t)+' · '+x.w+'</span><span class="'+(x.l<0?'bad':'wn')+'">'+(x.l<0?'scaduta da '+(-x.l)+' giorni':x.l===0?'scade oggi':'tra '+x.l+' giorni')+'</span></div>'}).join('')+'</div>';
+ var mz=mezziUso(),al=valerts(mz?mz.l:null);if(al.length)h+='<div class="card"><h2>Scadenze mezzi</h2>'+al.map(function(x){return'<div class="row"><span>'+esc(x.t)+' · '+x.w+'</span><span class="'+(x.l<0?'bad':'wn')+'">'+(x.l<0?'scaduta da '+(-x.l)+' giorni':x.l===0?'scade oggi':'tra '+x.l+' giorni')+'</span></div>'}).join('')+(mz?'<div class="mu" style="margin-top:12px">Mezzi in uso il '+dm(mz.d)+' · tutti i mezzi nella scheda Altro</div>':'')+'</div>';
  h+='<div class="card"><div class="g"><div><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+hrs(st.ore)+'</b><span>ore lavorate</span></div>'+(st.fm||st.fe?'<div><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div>':'')+'</div>'+(ui.form?'':'<button class="btn" id="ng">+ Giorno</button>')+'</div>';
  if(ui.form)h+=formDay();
  h+='<div class="card"><h2>Registro ('+ks.length+')</h2>';
