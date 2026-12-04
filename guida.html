@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it" data-t="giorni"><head><meta charset="utf-8">
+<html lang="it" data-tab="giorni"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Guida</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,7 +96,7 @@ button{cursor:pointer}
 .card .card{padding:var(--s3) 0;border-top:1px solid var(--bd)}
 h2{margin:0 0 var(--s4);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--tx)}
 
-html[data-t=giorni]{--tc:var(--c-giorni)}html[data-t=guida]{--tc:var(--c-guida)}html[data-t=mese]{--tc:var(--c-mese)}html[data-t=altro]{--tc:var(--c-altro)}html[data-t=dati]{--tc:var(--c-dati)}
+html[data-tab=giorni]{--tc:var(--c-giorni)}html[data-tab=guida]{--tc:var(--c-guida)}html[data-tab=mese]{--tc:var(--c-mese)}html[data-tab=altro]{--tc:var(--c-altro)}html[data-tab=dati]{--tc:var(--c-dati)}
 h2::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--tc)}
 
 /* 4 · COMPONENTI ----------------------------------------------------- */
@@ -459,7 +459,7 @@ function dl(name,type,bytes){
 }
 function nv(id){var v=$('#'+id).value.trim().replace(',','.');return v===''?'':parseFloat(v)}
 document.addEventListener('click',function(e){
- var t=e.target.closest('[data-t],[data-m],[data-ed],[data-ie],[data-ev],[data-ez],button')||e.target,d=t.dataset||{};
+ var t=e.target.closest('[data-t],[data-m],[data-ed],[data-ie],[data-ev],[data-ez],button')||e.target;if(t===document.documentElement||t===document.body)return;var d=t.dataset||{};
  if(d.t)return tab(d.t);
  if(d.m){cur=shift(cur,+d.m);ui.form=false;return render()}
  if(d.ed){ui.form=true;ui.ed=+d.ed;renderGiorni();return window.scrollTo(0,0)}
@@ -517,7 +517,7 @@ window.closeMenu=function(){set(false)};
 })();
 /* ---- colore e simbolo della scheda + linea del tempo di oggi ---- */
 var ICO_BUNK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M3 15h18v4M21 15v-3a2 2 0 0 0-2-2h-7v5"/><circle cx="7" cy="11" r="1.8"/></svg>';
-function tabUI(t){document.documentElement.setAttribute('data-t',t);var s=document.querySelector('.tabs button[data-t="'+t+'"] svg'),ti=$('#ti');if(ti&&s)ti.innerHTML=s.outerHTML}
+function tabUI(t){document.documentElement.setAttribute('data-tab',t);var s=document.querySelector('.tabs button[data-t="'+t+'"] svg'),ti=$('#ti');if(ti&&s)ti.innerHTML=s.outerHTML}
 function twork(T,nh){var t0=dn(T)*24,out=[];db.g.forEach(function(e){if(e.ty)return;var a=th(e.i);if(a==null)return;var A=dn(e.d)*24+a,w=worked(e),B;
  if(w==null){if(e.d!==T||e.o)return;B=t0+nh}else B=A+w;
  var s=Math.max(A,t0),f=Math.min(B,t0+24);if(f>s)out.push([s-t0,f-t0])});
