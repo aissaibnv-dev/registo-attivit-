@@ -199,6 +199,30 @@ input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:var(
   .row .r{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* ---- Percorso: intestazioni con pin e badge, destinazioni multiple ---- */
+:root{--or:#9a4a1a}
+@media(prefers-color-scheme:dark){:root{--or:#f0a36b}}
+label.lp{display:flex;align-items:center;gap:var(--s2)}
+.lp .pn{display:grid;place-items:center;flex:none;width:20px;height:20px}
+.lp .pn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lp .pn.o{color:var(--gr)}.lp .pn.d{color:var(--or)}.lp .pn.r{color:var(--lb)}
+.lp em{margin-left:auto;padding:3px 8px;border:1px solid currentColor;font-size:9.5px;font-style:normal;font-weight:700;letter-spacing:.1em;line-height:1.2;white-space:nowrap}
+.lp em.o{color:var(--gr);background:rgba(31,122,68,.1)}
+.lp em.d,.lp em.t{color:var(--or);background:rgba(224,120,50,.14)}
+.lp em.r{color:var(--lb);background:rgba(120,120,120,.1)}
+.dr{margin:0}
+.dr .lp em.t{margin-left:auto}
+.rmd{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:var(--bw) solid var(--tx);border-radius:var(--rad);background:transparent;color:var(--tx);font-size:18px;line-height:1}
+.rmd:active{background:var(--tx);color:var(--bg)}
+.btn.sm{height:40px;margin-top:var(--s3);font-size:11px;letter-spacing:.1em;border-style:dashed}
+.fg .btn.s{background:transparent}
+.rt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:var(--s3)}
+.rt i{font-style:normal;color:var(--lb);font-size:13px}
+.rt .ch{padding:4px 8px;border:1px solid currentColor;font-size:12px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.rt .ch.o{color:var(--gr);background:rgba(31,122,68,.1)}
+.rt .ch.d{color:var(--or);background:rgba(224,120,50,.14)}
+.rt .ch.r{color:var(--lb);background:rgba(120,120,120,.1)}
 </style></head><body>
 <div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><div id="tl" aria-hidden="true"></div></div>
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
@@ -276,21 +300,29 @@ function dayRow(e,cd){var w=worked(e),mu=multi(e),sg=segs(e),dest,pl=e.t?e.t+(e.
   var t1=dm(cd)+' '+GG[wd(cd)]+' · '+(last?'chiusura viaggio':'viaggio in corso')+(last&&e.r?' · rientro a '+esc(e.r):'');
   var t2=(last&&e.o?'chiuso alle '+e.o.slice(0,5):'continua')+' · aperto '+dm(e.d)+(e.p?' da '+esc(e.p):'')+(last&&gm2(e)?' · guida '+hm(gm2(e)):'')+(e.ct?' · cont. '+esc(e.ct):'')+(pl?' · '+pl:'');
   return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+t1+(e.pr?' <span class="bad">●</span>':'')+'</div><div class="mu">'+t2+'</div></div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
- if(mu){var s0=sg[0];hh=s0?s0.h:null;dest=[e.p,e.a,e.r].filter(Boolean).join(' → ')||'—';if(e.z)dest+=' · '+e.z;
+ if(mu){var s0=sg[0];hh=s0?s0.h:null;dest=rtOf(e).join(' → ')||'—';if(e.z)dest+=' · '+e.z;
   l2=(pl?pl+' · ':'')+'aperto '+dm(e.d)+(e.i?' '+e.i.slice(0,5):'')+' · chiuso '+dm(e.od)+(e.o?' '+e.o.slice(0,5):'')+(w!=null?' · totale '+hrs(w):'')+(e.gd?' · guida '+e.gd:'')+(e.gd2?' + '+e.gd2:'')+(e.ct?' · cont. '+esc(e.ct):'')+(e.nf?' · notte fuori':'');
- }else{dest=e.ty==='f'?'Fermo aziendale':e.ty==='v'?'Ferie':e.a?e.a+(e.z?' · '+e.z:''):(e.p||'—');
+ }else{dest=e.ty==='f'?'Fermo aziendale':e.ty==='v'?'Ferie':(e.ds&&e.ds.length)?rtOf(e).join(' → ')+(e.z?' · '+e.z:''):e.a?e.a+(e.z?' · '+e.z:''):(e.p||'—');
   l2=w!=null?(pl?pl+' · ':'')+e.i.slice(0,5)+'–'+e.o.slice(0,5)+(e.gd?' · guida '+e.gd:'')+(e.ct?' · cont. '+esc(e.ct):'')+(e.nf?' · notte fuori':''):(e.ct?'cont. '+esc(e.ct)+(e.nf?' · ':'')+(e.nf?'notte fuori':''):(e.nf?'notte fuori':''))}
  if(e.ty)l2=e.n||'';
  return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+dm(e.d)+' '+GG[wd(e.d)]+' · '+esc(dest)+(e.pr?' <span class="bad">●</span>':'')+'</div>'+(l2?'<div class="mu">'+l2+'</div>':'')+'</div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
 function formDay(){var e=ui.ed!=null?(byId(ui.ed)||{}):{},sp=!!e.ty,hc=sp?'hid':'';
  return '<div class="card"><h2>'+(ui.ed!=null?'Modifica giorno':'Nuovo giorno')+'</h2>'
  +'<div class="fg g1"><label>Data</label><input id="fd" type="date"><label>Tipo di giorno</label><select id="fy"><option value="">Lavoro</option><option value="f">Fermo aziendale</option><option value="v">Ferie</option></select><div id="wf1" class="'+hc+'"><label>Camion (targa)</label><select id="ft">'+vOpts('c',e.t)+'</select><label>Rimorchio (targa)</label><select id="ftr">'+vOpts('r',e.tr)+'</select><div class="mu" style="margin-top:8px">Camion e rimorchi si aggiungono dalla scheda Altro, sezione Mezzi.</div></div></div>'
- +'<div id="wf" class="'+hc+'"><div class="fg g2"><label>Partenza</label><input id="fp"><label>Arrivo</label><input id="fa"><label>Rientro a (facoltativo)</label><input id="fr"><label>Tipologia merce</label><input id="fm"><label>Numero container</label><input id="fct" autocapitalize="characters" autocomplete="off" placeholder="es. MSCU1234567"><label>Azienda (ritorno scarico/carico)</label><select id="fz">'+aOpts(e.z)+'</select><div class="mu" style="margin-top:8px">Le aziende si aggiungono dalla scheda Altro, sezione Aziende.</div></div>'
+ +'<div id="wf" class="'+hc+'"><div class="fg g2"><label class="lp"><span class="pn o">'+PIN+'</span>Partenza<em class="o">Origine</em></label><input id="fp" list="lg" autocomplete="off"><label class="lp"><span class="pn d">'+PIN+'</span>Arrivo<em class="d">Destinazione</em></label><input id="fa" list="lg" autocomplete="off"><div id="fdl"></div><button type="button" class="btn s sm" id="fda">+ Aggiungi destinazione</button><label class="lp"><span class="pn r">'+RET+'</span>Rientro a (facoltativo)<em class="r">Ritorno</em></label><input id="fr" list="lg" autocomplete="off"><div id="frt" class="rt hid"></div><datalist id="lg">'+placesOpts()+'</datalist><label>Tipologia merce</label><input id="fm"><label>Numero container</label><input id="fct" autocapitalize="characters" autocomplete="off" placeholder="es. MSCU1234567"><label>Azienda (ritorno scarico/carico)</label><select id="fz">'+aOpts(e.z)+'</select><div class="mu" style="margin-top:8px">Le aziende si aggiungono dalla scheda Altro, sezione Aziende.</div></div>'
  +'<div class="fg g3"><label>Km</label><input id="fk" inputmode="numeric"><label>Ora entrata</label><input id="fi" type="time" step="1"><label>Data uscita (vuota se finisce lo stesso giorno)</label><input id="fod" type="date"><label>Ora uscita</label><input id="fo" type="time" step="1"><label>Guida giornaliera (h:mm)</label><input id="fgd" placeholder="es. 8:09"><label>Guida del giorno di uscita (h:mm, solo se il viaggio continua)</label><input id="fgd2" placeholder="es. 3:00"></div>'
  +'<div class="fg g4"><label>Spesa lavorativa (€)</label><input id="fsp" inputmode="decimal"><div class="ck"><input id="fnf" type="checkbox"><span>Notte fuori</span></div><div class="ck"><input id="fpr" type="checkbox"><span>Azienda problematica</span></div></div></div>'
  +'<div class="fg g5"><label>Note</label><input id="fn"></div>'
  +'<button class="btn" id="sg">Salva</button>'+(ui.ed!=null?'<button class="btn d" id="dg">Elimina</button>':'')+'<button class="btn s" id="cg">Annulla</button></div>'}
-function fillDay(){var e=ui.ed!=null?byId(ui.ed):{d:ui.fd};e=e||{d:ui.fd};$('#fd').value=e.d||ui.fd;[['ty','fy'],['t','ft'],['tr','ftr'],['p','fp'],['a','fa'],['m','fm'],['ct','fct'],['z','fz'],['k','fk'],['i','fi'],['o','fo'],['od','fod'],['r','fr'],['gd','fgd'],['gd2','fgd2'],['sp','fsp'],['n','fn']].forEach(function(p){$('#'+p[1]).value=e[p[0]]==null?'':e[p[0]]});$('#fnf').checked=!!e.nf;$('#fpr').checked=!!e.pr}
+function fillDay(){var e=ui.ed!=null?byId(ui.ed):{d:ui.fd};e=e||{d:ui.fd};$('#fd').value=e.d||ui.fd;[['ty','fy'],['t','ft'],['tr','ftr'],['p','fp'],['a','fa'],['m','fm'],['ct','fct'],['z','fz'],['k','fk'],['i','fi'],['o','fo'],['od','fod'],['r','fr'],['gd','fgd'],['gd2','fgd2'],['sp','fsp'],['n','fn']].forEach(function(p){$('#'+p[1]).value=e[p[0]]==null?'':e[p[0]]});$('#fnf').checked=!!e.nf;$('#fpr').checked=!!e.pr;(e.ds||[]).forEach(function(x){addDest(x)});updRoute()}
+var PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',RET='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
+function rtOf(e){return [e.p,e.a].concat(e.ds||[],[e.r]).filter(Boolean)}
+function placesOpts(){var c={};db.g.forEach(function(e){[e.p,e.a,e.r].concat(e.ds||[]).forEach(function(x){x=String(x||'').trim();if(x)c[x]=(c[x]||0)+1})});return Object.keys(c).sort(function(a,b){return c[b]-c[a]||a.localeCompare(b)}).slice(0,80).map(function(x){return '<option value="'+esc(x)+'">'}).join('')}
+function addDest(v){var l=$('#fdl');if(!l)return null;var d=document.createElement('div');d.className='dr';d.innerHTML='<label class="lp"><span class="pn d">'+PIN+'</span><span class="dn"></span><em class="t">Tappa</em><button type="button" class="rmd" aria-label="Rimuovi destinazione">×</button></label><input class="fdi" list="lg" autocomplete="off">';var i=d.querySelector('input');i.value=v||'';l.appendChild(d);renumDest();return i}
+function renumDest(){var k=2;document.querySelectorAll('#fdl .dn').forEach(function(x){x.textContent='Destinazione '+(k++)})}
+function updRoute(){var el=$('#frt');if(!el||!$('#fp'))return;var a=[$('#fp').value,$('#fa').value];document.querySelectorAll('#fdl .fdi').forEach(function(i){a.push(i.value)});a=a.map(function(x){return x.trim()}).filter(Boolean);var r=($('#fr').value||'').trim();
+ if(a.length+(r?1:0)<2){el.className='rt hid';el.innerHTML='';return}
+ var h=a.map(function(x,i){return '<span class="ch '+(i?'d':'o')+'">'+esc(x)+'</span>'});if(r)h.push('<span class="ch r">↩ '+esc(r)+'</span>');el.className='rt';el.innerHTML=h.join('<i>→</i>')}
 function renderGiorni(){var ks=entsOf(cur),rl=rowsOf(cur),st=mstats(cur),h=nav();
  var mz=mezziUso(),al=valerts(mz?mz.l:null);if(al.length)h+='<div class="card"><h2>Scadenze mezzi</h2>'+al.map(function(x){return'<div class="row"><span>'+esc(x.t)+' · '+x.w+'</span><span class="'+(x.l<0?'bad':'wn')+'">'+(x.l<0?'scaduta da '+(-x.l)+' giorni':x.l===0?'scade oggi':'tra '+x.l+' giorni')+'</span></div>'}).join('')+(mz?'<div class="mu" style="margin-top:12px">Mezzi in uso il '+dm(mz.d)+' · tutti i mezzi nella scheda Altro</div>':'')+'</div>';
  h+='<div class="card"><div class="g"><div><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+hrs(st.ore)+'</b><span>ore lavorate</span></div>'+(st.fm||st.fe?'<div><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div>':'')+'</div>'+(ui.form?'':'<button class="btn" id="ng">+ Giorno</button>')+'</div>';
@@ -428,7 +460,7 @@ function pdfMese(){var k=cur,st=mstats(k),T=db.s.h168,ecc=Math.max(0,st.ore-T),y
   if(e.ty){dest=e.ty==='f'?'Fermo aziendale':'Ferie';if(e.n)nt.push(e.n);return[dm(e.d)+' '+GG[wd(e.d)],dest,'','','','','',nt.join(' · ')]}
   if(c){var last=c===e.od;if(e.pr)nt.push('azienda segnalata');if(gsum(dn(c),dn(c))>600)nt.push('guida oltre 10 h');nt.push('viaggio aperto il '+dm(e.d)+(last?', chiuso il '+dm(c):''));if(last&&e.n)nt.push(e.n);
    return[dm(c)+' '+GG[wd(c)],(last?'Chiusura viaggio':'Viaggio in corso')+(last&&e.r?' · rientro a '+e.r:''),(e.t||'')+(e.tr?' + '+e.tr:''),last&&e.o?'00:00–'+e.o.slice(0,5):'00:00–24:00',hh!=null?hrs(hh):'',last&&gm2(e)?hm(gm2(e)):'','',nt.join(' · ')]}
-  dest=mu?[e.p,e.a,e.r].filter(Boolean).join(' > ')+(e.z?' · '+e.z:''):(e.a?((e.p?e.p+' → ':'')+e.a+(e.z?' · '+e.z:'')):(e.p||'—'));if(e.m)dest+='\n'+e.m;if(e.ct)dest+='\nContainer '+e.ct;
+  dest=(mu||(e.ds&&e.ds.length))?rtOf(e).join(' > ')+(e.z?' · '+e.z:''):(e.a?((e.p?e.p+' → ':'')+e.a+(e.z?' · '+e.z:'')):(e.p||'—'));if(e.m)dest+='\n'+e.m;if(e.ct)dest+='\nContainer '+e.ct;
   if(e.nf)nt.push('notte fuori');if(e.pr)nt.push('azienda segnalata');if(gsum(dn(e.d),dn(e.d))>600)nt.push('guida oltre 10 h');if(mu)nt.push('viaggio aperto, chiude il '+dm(e.od));if(e.n)nt.push(e.n);
   return[dm(e.d)+' '+GG[wd(e.d)],dest.replace(/→/g,'>'),(e.t||'')+(e.tr?' + '+e.tr:''),w!=null?(mu?e.i.slice(0,5)+'–24:00':e.i.slice(0,5)+'–'+e.o.slice(0,5)):'',hh!=null?hrs(hh):'',gm(e)?hm(gm(e)):'',e.k?nf(+e.k,0):'',nt.join(' · ')]});
  rows.push({c:['Totale','','','',hrs(st.ore),hm(tg),nf(st.km,0),''],b:true});
@@ -460,6 +492,8 @@ function dl(name,type,bytes){
 function nv(id){var v=$('#'+id).value.trim().replace(',','.');return v===''?'':parseFloat(v)}
 document.addEventListener('click',function(e){
  var t=e.target.closest('[data-t],[data-m],[data-ed],[data-ie],[data-ev],[data-ez],button')||e.target;if(t===document.documentElement||t===document.body)return;var d=t.dataset||{};
+ if(t.id==='fda'){var ni=addDest('');if(ni)ni.focus();updRoute();return}
+ if(t.classList&&t.classList.contains('rmd')){var dr=t.closest('.dr');if(dr)dr.remove();renumDest();updRoute();return}
  if(d.t)return tab(d.t);
  if(d.m){cur=shift(cur,+d.m);ui.form=false;return render()}
  if(d.ed){ui.form=true;ui.ed=+d.ed;renderGiorni();return window.scrollTo(0,0)}
@@ -472,7 +506,8 @@ document.addEventListener('click',function(e){
  if(t.id==='sg'){var dt=$('#fd').value;if(!dt)return toast('Scegli la data');var gd=$('#fgd').value.trim();
   if(gd&&!/^\d{1,2}:\d{2}$/.test(gd))return toast('Guida nel formato h:mm, es. 8:09');
   var gd2=$('#fgd2').value.trim(),od=$('#fod').value;if(gd2&&!/^\d{1,2}:\d{2}$/.test(gd2))return toast('Guida nel formato h:mm, es. 3:00');if(od&&od<dt)return toast('La data di uscita non può essere prima della partenza');if(od===dt)od='';
-  var en={id:ui.ed!=null?ui.ed:Date.now(),d:dt,ty:$('#fy').value,t:$('#ft').value,tr:$('#ftr').value,p:$('#fp').value.trim(),a:$('#fa').value.trim(),m:$('#fm').value.trim(),z:$('#fz').value.trim(),k:nv('fk'),i:$('#fi').value,o:$('#fo').value,nf:$('#fnf').checked,sp:nv('fsp'),n:$('#fn').value.trim(),gd:gd,pr:$('#fpr').checked,od:od,r:$('#fr').value.trim(),gd2:gd2,ct:normCt($('#fct').value)};
+  var en={id:ui.ed!=null?ui.ed:Date.now(),d:dt,ty:$('#fy').value,t:$('#ft').value,tr:$('#ftr').value,p:$('#fp').value.trim(),a:$('#fa').value.trim(),m:$('#fm').value.trim(),z:$('#fz').value.trim(),k:nv('fk'),i:$('#fi').value,o:$('#fo').value,nf:$('#fnf').checked,sp:nv('fsp'),n:$('#fn').value.trim(),gd:gd,pr:$('#fpr').checked,od:od,r:$('#fr').value.trim(),gd2:gd2,ct:normCt($('#fct').value),ds:[].slice.call(document.querySelectorAll('#fdl .fdi')).map(function(i){return i.value.trim()}).filter(Boolean)};
+  if(!en.ds.length)delete en.ds;
   if(en.ty)en={id:en.id,d:dt,ty:en.ty,t:'',tr:'',p:'',a:'',m:'',z:'',k:'',i:'',o:'',nf:false,sp:'',n:en.n,gd:'',pr:false};
   db.g=db.g.filter(function(e){return e.id!==en.id});db.g.push(en);save();cur=dt.slice(0,7);ui.form=false;ui.ed=null;renderGiorni();return toast('Salvato ✓')}
  if(t.id==='nv'){ui.vf=true;ui.ved=null;return renderAltro()}
@@ -539,5 +574,6 @@ function renderTl(){var el=$('#tl');if(!el||!el.style)return;var T=today(),n=new
   el.innerHTML=h+'<b class="now" style="left:'+nl+'"></b>';el.setAttribute('data-sig',sig)}}
 tabUI('giorni');renderTl();setInterval(renderTl,15000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)renderTl()});
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.closest&&t.closest('.fg.g2'))updRoute()});
 renderGiorni();
 </script></body></html>
