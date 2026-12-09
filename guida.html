@@ -228,6 +228,318 @@ label.lp{display:flex;align-items:center;gap:var(--s2)}
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
 <div id="toast"></div>
 <div id="scrim"></div><div class="tabs"><div class="dh"><span class="lg"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5 10 12M20.5 10.5 14 12M12 14v7"/></svg></span><div><b>Guida</b><small>Registro attività</small></div></div><button data-t="giorni" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Giorni</span></button><button data-t="guida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5 10 12M20.5 10.5 14 12M12 14v7"/></svg><span>Guida</span></button><button data-t="mese"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Mese</span></button><button data-t="altro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="18.5" cy="12" r=".6"/></svg><span>Altro</span></button><button data-t="dati"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Dati</span></button></div>
+<script type="text/plain" id="wgsrc">// Variables used by Scriptable.
+// These must be at the very top of the file. Do not edit.
+// icon-color: red; icon-glyph: clock;
+
+// =====================================================================
+//  GuidaWidget — widget per "Registro attività · Guida"
+//  1) L'app invia i dati qui: Dati › "Aggiorna widget"
+//     (apre scriptable:///run/GuidaWidget?d=...)
+//  2) Il widget legge il file salvato e disegna la giornata di oggi.
+//  Nome dello script: GuidaWidget (deve restare questo)
+// =====================================================================
+const APP_URL = "https://aissaibnv-dev.github.io/registo-attivit-/guida.html";
+const FILE = "guida-widget.json";
+const fm = FileManager.local();
+const PATH = fm.joinPath(fm.documentsDirectory(), FILE);
+const DARK = Device.isUsingDarkAppearance();
+
+const dyn = (l, d) => Color.dynamic(new Color(l), new Color(d));
+const C = {
+  bg: dyn("#ffffff", "#0a0a0a"),
+  tx: dyn("#0b0b0b", "#f4f4f2"),
+  mu: dyn("#6a6a6a", "#9a9a96"),
+  red: new Color("#e2001a"),
+  warn: dyn("#a87500", "#e6b422"),
+  bad: dyn("#d4001a", "#ff4a5a")
+};
+// colori per i disegni (immagini): scelti in base al tema attuale
+const D = {
+  ink: new Color(DARK ? "#f4f4f2" : "#0b0b0b"),
+  track: new Color(DARK ? "#2c2c2a" : "#dcdcdc"),
+  rest: new Color("#7dc271"),
+  work: new Color("#d95a4b"),
+  plan: new Color(DARK ? "#5b2d29" : "#f3cbc5"),
+  white: new Color("#ffffff")
+};
+
+const GG = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+const AB = { Revisione: "Rev.", Assicurazione: "Ass." };
+
+const p2 = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+const dayNum = s => { const a = s.split("-"); return Math.round(Date.UTC(+a[0], +a[1] - 1, +a[2]) / 864e5); };
+const hm = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ":" + p2(m % 60); };
+const hmMin = m => { const t = Math.round(m); return Math.floor(t / 60) + ":" + p2(t % 60); };
+
+// ---------------------------------------------------------------- dati
+function load() {
+  try {
+    if (!fm.fileExists(PATH)) return null;
+    return JSON.parse(fm.readString(PATH));
+  } catch (e) { return null; }
+}
+
+async function saveFromApp(txt) {
+  const a = new Alert();
+  a.title = "Widget Guida";
+  try {
+    const d = JSON.parse(txt);
+    if (!d || !d.days) throw new Error("dati non validi");
+    d.saved = Date.now();
+    fm.writeString(PATH, JSON.stringify(d));
+    const n = new Date();
+    a.message = "Dati aggiornati ✓\n" + p2(n.getHours()) + ":" + p2(n.getMinutes()) + " del " + p2(n.getDate()) + "/" + p2(n.getMonth() + 1) + "\n\nTorna alla Home: il widget si aggiorna entro pochi minuti.";
+  } catch (e) {
+    a.message = "Errore: " + e.message;
+  }
+  a.addAction("OK");
+  await a.present();
+}
+
+// ---------------------------------------------------- cronologia di oggi
+// day = { w: [[inizio, fine], ...] ore nel giorno, h: 1 se ci sono dati, o: inizio turno aperto }
+function segments(day, nh) {
+  const W = (day.w || []).map(x => x.slice());
+  if (day.o != null && nh >= day.o) W.push([day.o, Math.max(day.o + 0.02, nh)]);
+  W.sort((x, y) => x[0] - y[0]);
+  const m = [];
+  W.forEach(x => {
+    const l = m[m.length - 1];
+    if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else m.push(x.slice());
+  });
+  const has = m.length > 0 || !!day.h, out = [];
+  const add = (c, a, b) => { if (b - a > 0.01) out.push({ c: c, a: a, b: b }); };
+  let cur = 0;
+  m.forEach(w => {
+    if (cur < nh && w[0] > cur) add(has ? "r" : "n", cur, Math.min(w[0], nh));
+    if (w[0] < nh) add("w", w[0], Math.min(w[1], nh));
+    if (w[1] > nh) add("f", Math.max(w[0], nh), w[1]);
+    cur = Math.max(cur, w[1]);
+  });
+  if (cur < nh) add(has ? "r" : "n", cur, nh);
+  return out;
+}
+
+// simboli: letto (riposo) e volante (turno)
+function icon(ctx, kind, cx, cy, r, color) {
+  ctx.setFillColor(D.white);
+  ctx.fillEllipse(new Rect(cx - r, cy - r, 2 * r, 2 * r));
+  ctx.setFillColor(color);
+  ctx.setStrokeColor(color);
+  if (kind === "r") {
+    ctx.fillRect(new Rect(cx - r * 0.62, cy + r * 0.08, r * 1.24, r * 0.26));
+    ctx.fillRect(new Rect(cx - r * 0.62, cy - r * 0.5, r * 0.16, r * 0.84));
+    ctx.fillEllipse(new Rect(cx - r * 0.38, cy - r * 0.22, r * 0.32, r * 0.32));
+    ctx.fillRect(new Rect(cx - r * 0.02, cy - r * 0.18, r * 0.64, r * 0.26));
+  } else {
+    ctx.setLineWidth(Math.max(1, r * 0.16));
+    ctx.strokeEllipse(new Rect(cx - r * 0.68, cy - r * 0.68, r * 1.36, r * 1.36));
+    ctx.fillEllipse(new Rect(cx - r * 0.18, cy - r * 0.18, r * 0.36, r * 0.36));
+    const p = new Path();
+    p.move(new Point(cx - r * 0.66, cy - r * 0.12));
+    p.addLine(new Point(cx - r * 0.14, cy));
+    p.move(new Point(cx + r * 0.66, cy - r * 0.12));
+    p.addLine(new Point(cx + r * 0.14, cy));
+    p.move(new Point(cx, cy + r * 0.14));
+    p.addLine(new Point(cx, cy + r * 0.68));
+    ctx.addPath(p);
+    ctx.strokePath();
+  }
+}
+
+function timeline(day, nh, W, H) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(W, H);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  const bh = Math.round(H * 0.56), tk = H - bh - 3;
+  const X = h => h / 24 * W;
+  ctx.setFillColor(D.track);
+  ctx.fillRect(new Rect(0, 0, W, bh));
+  const segs = day ? segments(day, nh) : [];
+  segs.forEach(s => {
+    ctx.setFillColor(s.c === "r" ? D.rest : s.c === "w" ? D.work : s.c === "f" ? D.plan : D.track);
+    ctx.fillRect(new Rect(X(s.a), 0, X(s.b) - X(s.a), bh));
+  });
+  segs.forEach(s => {
+    if ((s.c === "r" || s.c === "w") && X(s.b) - X(s.a) >= bh * 1.3)
+      icon(ctx, s.c, X(s.a) + bh * 0.68, bh / 2, bh * 0.34, s.c === "r" ? D.rest : D.work);
+  });
+  ctx.setFillColor(D.ink);
+  for (let i = 0; i <= 24; i++) {
+    const M = i % 6 === 0, w = M ? 2.4 : 1.2, h = M ? tk : tk * 0.55;
+    const x = Math.min(Math.max(X(i) - w / 2, 0), W - w);
+    ctx.fillRect(new Rect(x, bh + 3, w, h));
+  }
+  ctx.fillRect(new Rect(X(nh) - 1.2, 0, 2.4, bh + 3 + tk));
+  return ctx.getImage();
+}
+
+function bar(f, over, W, H) {
+  const c = new DrawContext();
+  c.size = new Size(W, H);
+  c.opaque = false;
+  c.respectScreenScale = true;
+  c.setFillColor(D.track);
+  c.fillRect(new Rect(0, 0, W, H));
+  c.setFillColor(over ? D.work : D.ink);
+  c.fillRect(new Rect(0, 0, W * f, H));
+  return c.getImage();
+}
+
+// ------------------------------------------------------------- elementi
+function txt(parent, t, size, kind, color) {
+  const x = parent.addText(t);
+  x.font = kind === "b" ? Font.boldSystemFont(size) : kind === "m" ? Font.mediumSystemFont(size) : Font.systemFont(size);
+  x.textColor = color;
+  x.lineLimit = 1;
+  return x;
+}
+
+function header(w, now, stale) {
+  const row = w.addStack();
+  row.centerAlignContent();
+  const lab = row.addStack();
+  lab.size = new Size(16, 8);
+  lab.backgroundColor = C.red;
+  row.addSpacer(6);
+  txt(row, "GUIDA", 10, "b", C.tx);
+  row.addSpacer();
+  if (stale) txt(row, stale, 10, "b", C.warn);
+  else txt(row, GG[now.getDay()] + " " + now.getDate() + " " + MESI[now.getMonth()], 10, "m", C.mu);
+}
+
+function scadenze(data, today) {
+  const delta = dayNum(today) - dayNum(data.T);
+  return (data.v || []).map(x => ({ t: x.t, w: x.w, l: x.l - delta })).sort((a, b) => a.l - b.l);
+}
+const lTxt = l => l < 0 ? "scaduta" : l === 0 ? "oggi" : l + " g";
+const lCol = l => l <= 7 ? C.bad : C.warn;
+
+function scRow(parent, x, width) {
+  const r = parent.addStack();
+  r.centerAlignContent();
+  r.size = new Size(width, 0);
+  txt(r, x.t + " " + (AB[x.w] || x.w), 11, "b", C.tx);
+  r.addSpacer();
+  txt(r, lTxt(x.l), 11, "b", lCol(x.l));
+  parent.addSpacer(3);
+}
+
+function mese(p, m, W) {
+  const ore = m.ore || 0, T = m.T || 168, over = ore > T;
+  txt(p, ("ORE · " + (m.l || "mese")).toUpperCase(), 8, "b", C.mu);
+  p.addSpacer(2);
+  txt(p, hm(ore), 26, "b", C.tx);
+  p.addSpacer(3);
+  const img = p.addImage(bar(Math.min(1, ore / T), over, W, 6));
+  img.imageSize = new Size(W, 6);
+  p.addSpacer(3);
+  txt(p, over ? "oltre " + T + " h" : "su " + T + " h", 9, "m", over ? C.bad : C.mu);
+}
+
+function stat(parent, val, label) {
+  const s = parent.addStack();
+  s.layoutVertically();
+  txt(s, String(val), 18, "b", C.tx);
+  txt(s, label.toUpperCase(), 7, "b", C.mu);
+}
+
+function lock(w, data, today) {
+  const m = (data && data.m) || {};
+  const sc = data ? scadenze(data, today) : [];
+  txt(w, "GUIDA · " + hm(m.ore || 0) + " h", 13, "b", Color.white());
+  txt(w, sc[0] ? sc[0].t + " " + (AB[sc[0].w] || sc[0].w) + " " + lTxt(sc[0].l) : "nessuna scadenza", 11, "m", Color.white());
+  return w;
+}
+
+// -------------------------------------------------------------- widget
+function build(data) {
+  const fam = config.widgetFamily || "medium";
+  const now = new Date(), T = ymd(now), nh = now.getHours() + now.getMinutes() / 60;
+  const w = new ListWidget();
+  w.backgroundColor = C.bg;
+  w.url = APP_URL;
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  if (fam.indexOf("accessory") === 0) return lock(w, data, T);
+
+  w.setPadding(12, 14, 12, 14);
+  if (!data) {
+    header(w, now, null);
+    w.addSpacer(10);
+    txt(w, "Nessun dato", 14, "b", C.tx);
+    w.addSpacer(3);
+    const t = w.addText("Apri l'app › Dati › Aggiorna widget");
+    t.font = Font.mediumSystemFont(11);
+    t.textColor = C.mu;
+    return w;
+  }
+  const age = (Date.now() - (data.saved || 0)) / 36e5;
+  const old = age > 24 || !data.days || !data.days[T];
+  const sd = new Date(data.saved || 0);
+  header(w, now, old ? "dati del " + p2(sd.getDate()) + "/" + p2(sd.getMonth() + 1) : null);
+  w.addSpacer(8);
+
+  const small = fam === "small";
+  const dim = small ? [128, 30] : [300, 34];
+  const tl = w.addImage(timeline(data.days ? data.days[T] : null, nh, dim[0], dim[1]));
+  tl.imageSize = new Size(dim[0], dim[1]);
+  w.addSpacer(8);
+
+  const m = data.m || {}, sc = scadenze(data, T);
+  if (small) {
+    mese(w, m, 128);
+    w.addSpacer();
+    if (sc[0]) scRow(w, sc[0], 128);
+    return w;
+  }
+  const row = w.addStack();
+  row.topAlignContent();
+  const L = row.addStack();
+  L.layoutVertically();
+  mese(L, m, 120);
+  row.addSpacer(16);
+  const R = row.addStack();
+  R.layoutVertically();
+  txt(R, "SCADENZE MEZZI", 8, "b", C.mu);
+  R.addSpacer(3);
+  if (!sc.length) txt(R, "Nessuna in arrivo", 11, "m", C.mu);
+  sc.slice(0, fam === "large" ? 6 : 3).forEach(x => scRow(R, x, 164));
+
+  if (fam === "large") {
+    w.addSpacer(10);
+    const g = w.addStack();
+    g.size = new Size(300, 0);
+    stat(g, m.gl || 0, "giorni lavorati");
+    g.addSpacer();
+    stat(g, hmMin(m.g || 0), "guida");
+    g.addSpacer();
+    stat(g, m.nf || 0, "notti fuori");
+    g.addSpacer();
+    stat(g, m.tu || 0, "notti a turni");
+    w.addSpacer();
+  }
+  return w;
+}
+
+// ------------------------------------------------------------ principale
+async function main() {
+  const q = args.queryParameters || {};
+  if (q.d) {
+    await saveFromApp(q.d);
+    Script.complete();
+    return;
+  }
+  const w = build(load());
+  if (config.runsInWidget) Script.setWidget(w);
+  else await w.presentMedium();
+  Script.complete();
+}
+await main();
+</script>
 <script>
 var MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 var GG=['','lun','mar','mer','gio','ven','sab','dom'];
@@ -399,8 +711,15 @@ function renderAltro(){var h='',ls=db.inf.slice().sort(function(a,b){return b.d.
  $('#v-altro').innerHTML=h+'</div>';if(ui.vf)fillV();if(ui.zf)fillZ();if(ui.inf)fillInf()}
 
 /* ---- DATI ---- */
+function widgetData(){var T=today(),n=dn(T),days={},k,st=mstats(T.slice(0,7)),mz=mezziUso(),al=valerts(mz?mz.l:null);
+ for(k=-1;k<=6;k++){(function(D){var W=twork(D,0),op=null;db.g.forEach(function(e){if(!e.ty&&e.d===D&&e.i&&!e.o){var a=th(e.i);if(a!=null&&(op==null||a<op))op=a}});
+  var has=W.length>0||op!=null||db.g.some(function(e){return e.d===D||(multi(e)&&e.d<=D&&e.od>=D)});
+  days[D]={w:W.map(function(x){return[+x[0].toFixed(2),+x[1].toFixed(2)]}),h:has?1:0,o:op==null?null:+op.toFixed(2)}})(fromDn(n+k))}
+ return{ver:1,T:T,days:days,m:{l:mlabel(T.slice(0,7)),ore:+st.ore.toFixed(3),T:+db.s.h168||168,gl:st.gl,g:st.g,nf:st.nf,tu:st.tu,fm:st.fm,fe:st.fe,fh:st.fh},v:al.map(function(x){return{t:x.t,w:x.w,l:x.l}})}}
+function widgetUrl(){return 'scriptable:///run/GuidaWidget?d='+encodeURIComponent(JSON.stringify(widgetData()))}
 function renderDati(){var s=db.s,h='<div class="card"><h2>Soglie</h2><label>Ore mensili massime</label><input id="s1" inputmode="numeric" value="'+s.h168+'"><label>Notti usuranti a turni (soglia annua)</label><input id="s2" inputmode="numeric" value="'+s.notti+'"><label>Giorni alla scadenza infrazione</label><input id="s3" inputmode="numeric" value="'+s.scad+'"><label>Preavviso scadenza infrazioni (giorni)</label><input id="s4" inputmode="numeric" value="'+s.prev+'"><label>Preavviso scadenze mezzi (giorni)</label><input id="s5" inputmode="numeric" value="'+(s.pm==null?30:s.pm)+'"><button class="btn s" id="ss">Salva soglie</button><div class="mu" style="margin-top:12px">Limiti di guida usati: 9 h al giorno (10 h al massimo 2 volte a settimana), 56 h a settimana, 90 h in 2 settimane.</div></div>';
  h+='<div class="card"><h2>Backup</h2><div class="mu">I dati restano solo su questo telefono. Fai ogni tanto un backup e salvalo nell\'app File.</div><button class="btn s" id="ex">Esporta backup (.json)</button><button class="btn s" id="im">Importa backup</button><input type="file" id="fi2" accept=".json,application/json" class="hid"></div>';
+ h+='<div class="card"><h2>Widget iPhone</h2><div class="mu">Mostra sulla Home la cronologia di oggi, le ore del mese e le scadenze dei mezzi. Serve l\'app gratuita Scriptable.</div><button class="btn" id="wg">Aggiorna widget</button><button class="btn s" id="wc">Copia script per Scriptable</button><div class="mu" style="margin-top:12px">1 · Tocca Copia script<br>2 · In Scriptable: + , incolla, chiama lo script GuidaWidget<br>3 · Tocca Aggiorna widget e conferma l\'apertura di Scriptable<br>4 · Aggiungi alla Home un widget Scriptable e scegli GuidaWidget</div></div>';
  h+='<div class="card"><button class="btn d" id="rs">Cancella tutti i dati</button></div><div class="mu" style="text-align:center">'+db.g.length+' viaggi · '+db.inf.length+' infrazioni</div>';
  $('#v-dati').innerHTML=h}
 
@@ -534,6 +853,9 @@ document.addEventListener('click',function(e){
  if(t.id==='ss'){var a=[1,2,3,4,5].map(function(i){return parseFloat($('#s'+i).value.replace(',','.'))});if(a.some(function(v){return !(v>=0)}))return toast('Controlla i valori');db.s={h168:a[0],notti:a[1],scad:a[2],prev:a[3],pm:a[4]};save();return toast('Soglie salvate ✓')}
  if(t.id==='pm')return pdfMese();
  if(t.id==='pi')return pdfInf();
+ if(t.id==='wg'){toast('Apro Scriptable…');location.href=widgetUrl();return}
+ if(t.id==='wc'){var wsrc=document.getElementById('wgsrc').textContent;function wfb(){var ta=document.createElement('textarea');ta.value=wsrc;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Script copiato ✓')}catch(x){toast('Copia non riuscita')}ta.remove()}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(wsrc).then(function(){toast('Script copiato ✓')},wfb);else wfb();return}
  if(t.id==='ex')return dl('backup_guida_'+today()+'.json','application/json',new Uint8Array(new TextEncoder().encode(JSON.stringify(db))));
  if(t.id==='im')return $('#fi2').click();
  if(t.id==='rs'&&confirm('Cancellare TUTTI i dati? Non si può annullare.')){db={g:[],v:[],inf:[],az:[],azm:1,s:db.s};save();renderDati()}
