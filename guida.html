@@ -61,7 +61,7 @@ button{cursor:pointer}
 
 /* 3 · LAYOUT --------------------------------------------------------- */
 /* barra superiore con tacche da quadrante */
-#top{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:var(--s3);margin:0 0 var(--s4);padding:calc(env(safe-area-inset-top,0px) + 14px) 0 40px;background:var(--bg)}
+#top{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:var(--s3);margin:0 0 var(--s4);padding:calc(env(safe-area-inset-top,0px) + 10px) 0 54px;background:var(--bg)}
 /* tacche = 24 ore: una ogni ora, più alta ogni 6 */
 #top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;
   background:linear-gradient(90deg,var(--tx) 0 3px,transparent 3px) left bottom/25% 9px round no-repeat,
@@ -223,8 +223,23 @@ label.lp{display:flex;align-items:center;gap:var(--s2)}
 .rt .ch.o{color:var(--gr);background:rgba(31,122,68,.1)}
 .rt .ch.d{color:var(--or);background:rgba(224,120,50,.14)}
 .rt .ch.r{color:var(--lb);background:rgba(120,120,120,.1)}
+
+/* ---- Inizio attività e paletta delle 15 ore ---- */
+#tlx{position:absolute;left:0;right:0;bottom:29px;height:18px;pointer-events:none;z-index:3}
+#tlx .tst{position:absolute;bottom:4px;font-size:10px;font-weight:700;line-height:1;white-space:nowrap;color:var(--tx);font-variant-numeric:tabular-nums;transform:translateX(-50%)}
+#tlx .tst::after{content:"";position:absolute;top:100%;left:50%;margin-left:-3px;border:3px solid transparent;border-top-color:var(--tx);border-bottom:0}
+#tlx .tst.a{transform:none}#tlx .tst.a::after{left:0;margin-left:0}
+#tlx .tst.z{transform:translateX(-100%)}#tlx .tst.z::after{left:auto;right:0;margin-left:0}
+#tlx .tst.nn::after{display:none}
+#tlx .tst.cmb{left:auto;right:14px;transform:none}#tlx .tst.cmb::after{display:none}
+#tlx .tst u{text-decoration:none;color:var(--ac)}
+#tlx .pal{position:absolute;bottom:-16px;height:34px;width:2px;margin-left:-1px;background:var(--ac)}
+#tlx .pal::before{content:"";position:absolute;top:0;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ac)}
+#tlx .pal b{position:absolute;top:1px;left:10px;font-size:10px;font-weight:700;line-height:1.1;color:var(--ac);font-variant-numeric:tabular-nums}
+#tlx .pal.rl b{left:auto;right:10px}
+#tlx .pal.e{left:100%;margin-left:-2px}#tlx .pal.e::before{margin-left:-5px}
 </style></head><body>
-<div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><div id="tl" aria-hidden="true"></div></div>
+<div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><div id="tl" aria-hidden="true"></div><div id="tlx" aria-hidden="true"></div></div>
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
 <div id="toast"></div>
 <div id="scrim"></div><div class="tabs"><div class="dh"><span class="lg"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5 10 12M20.5 10.5 14 12M12 14v7"/></svg></span><div><b>Guida</b><small>Registro attività</small></div></div><button data-t="giorni" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Giorni</span></button><button data-t="guida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5 10 12M20.5 10.5 14 12M12 14v7"/></svg><span>Guida</span></button><button data-t="mese"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Mese</span></button><button data-t="altro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="18.5" cy="12" r=".6"/></svg><span>Altro</span></button><button data-t="dati"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Dati</span></button></div>
@@ -272,6 +287,8 @@ const p2 = n => String(n).padStart(2, "0");
 const ymd = d => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
 const dayNum = s => { const a = s.split("-"); return Math.round(Date.UTC(+a[0], +a[1] - 1, +a[2]) / 864e5); };
 const hm = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ":" + p2(m % 60); };
+const LIMITE = 15;   // ore dell'impegno
+const tf = h => { const m = Math.round((((h % 24) + 24) % 24) * 60); return p2(Math.floor(m / 60) % 24) + ":" + p2(m % 60); };
 const hmMin = m => { const t = Math.round(m); return Math.floor(t / 60) + ":" + p2(t % 60); };
 
 // ---------------------------------------------------------------- dati
@@ -323,6 +340,56 @@ function segments(day, nh) {
   return out;
 }
 
+// impegno: parte dall'inizio dell'attività e dura LIMITE ore
+// day.sp = orari di inizio dei turni di oggi (ore da mezzanotte, negativo = iniziato ieri)
+function dutySpan(day, nh) {
+  const sp = ((day && day.sp) || []).slice().sort((a, b) => a - b);
+  let S = null;
+  sp.forEach(x => { if (x <= nh) S = x; });
+  if (S == null) for (const x of sp) { if (x > nh && x < 24) { S = x; break; } }
+  if (S == null || S + LIMITE <= 0) return null;
+  return { S: S, E: S + LIMITE };
+}
+
+// ora di inizio (sopra la barra) e paletta rossa con l'ora di fine impegno
+function labels(ctx, sp, W, LH, bh, tk) {
+  const X = h => h / 24 * W, S = sp.S, E = sp.E, RED = new Color("#e2001a");
+  ctx.setFont(Font.boldSystemFont(8));
+  const put = (t, x, w, al, c) => {
+    ctx.setTextColor(c);
+    if (al === "l") ctx.setTextAlignedLeft(); else if (al === "r") ctx.setTextAlignedRight(); else ctx.setTextAlignedCenter();
+    ctx.drawTextInRect(t, new Rect(x, 0, w, LH));
+  };
+  const paddle = x => {
+    ctx.setFillColor(RED);
+    ctx.fillRect(new Rect(x - 1, 8, 2, LH - 8 + bh + tk + 3));
+    ctx.fillEllipse(new Rect(x - 4.5, 0.5, 9, 9));
+  };
+  if (E <= 24) {
+    const ex = X(E), sx = S < 0 ? 0 : X(S);
+    if (S < 0) {
+      if (ex > 48) put("‹ " + tf(S), 0, 40, "l", D.ink);
+    } else {
+      const al = sx < 20 ? "l" : sx > W - 20 ? "r" : "c";
+      put(tf(S), al === "l" ? sx : al === "r" ? sx - 30 : sx - 15, 30, al, D.ink);
+      const tri = new Path();
+      tri.move(new Point(sx - 3, LH - 4));
+      tri.addLine(new Point(sx + 3, LH - 4));
+      tri.addLine(new Point(sx, LH - 0.5));
+      tri.closeSubpath();
+      ctx.setFillColor(D.ink);
+      ctx.addPath(tri);
+      ctx.fillPath();
+    }
+    paddle(ex);
+    if (ex > W * 0.78) put(tf(E), ex - 38, 30, "r", RED); else put(tf(E), ex + 8, 30, "l", RED);
+  } else {
+    paddle(W - 4);
+    put(tf(E), W - 40, 28, "r", RED);
+    put((S < 0 ? "‹ " : "") + tf(S) + " →", W - 104, 62, "r", D.ink);
+  }
+}
+
 // simboli: letto (riposo) e volante (turno)
 function icon(ctx, kind, cx, cy, r, color) {
   ctx.setFillColor(D.white);
@@ -355,26 +422,28 @@ function timeline(day, nh, W, H) {
   ctx.size = new Size(W, H);
   ctx.opaque = false;
   ctx.respectScreenScale = true;
-  const bh = Math.round(H * 0.56), tk = H - bh - 3;
+  const LH = 11, bh = Math.round((H - LH) * 0.56), tk = H - LH - bh - 3;
   const X = h => h / 24 * W;
   ctx.setFillColor(D.track);
-  ctx.fillRect(new Rect(0, 0, W, bh));
+  ctx.fillRect(new Rect(0, LH, W, bh));
   const segs = day ? segments(day, nh) : [];
   segs.forEach(s => {
     ctx.setFillColor(s.c === "r" ? D.rest : s.c === "w" ? D.work : s.c === "f" ? D.plan : D.track);
-    ctx.fillRect(new Rect(X(s.a), 0, X(s.b) - X(s.a), bh));
+    ctx.fillRect(new Rect(X(s.a), LH, X(s.b) - X(s.a), bh));
   });
   segs.forEach(s => {
     if ((s.c === "r" || s.c === "w") && X(s.b) - X(s.a) >= bh * 1.3)
-      icon(ctx, s.c, X(s.a) + bh * 0.68, bh / 2, bh * 0.34, s.c === "r" ? D.rest : D.work);
+      icon(ctx, s.c, X(s.a) + bh * 0.68, LH + bh / 2, bh * 0.34, s.c === "r" ? D.rest : D.work);
   });
   ctx.setFillColor(D.ink);
   for (let i = 0; i <= 24; i++) {
     const M = i % 6 === 0, w = M ? 2.4 : 1.2, h = M ? tk : tk * 0.55;
     const x = Math.min(Math.max(X(i) - w / 2, 0), W - w);
-    ctx.fillRect(new Rect(x, bh + 3, w, h));
+    ctx.fillRect(new Rect(x, LH + bh + 3, w, h));
   }
-  ctx.fillRect(new Rect(X(nh) - 1.2, 0, 2.4, bh + 3 + tk));
+  ctx.fillRect(new Rect(X(nh) - 1.2, LH - 1, 2.4, bh + 4 + tk));
+  const sp = day ? dutySpan(day, nh) : null;
+  if (sp) labels(ctx, sp, W, LH, bh, tk);
   return ctx.getImage();
 }
 
@@ -484,7 +553,7 @@ function build(data) {
   w.addSpacer(8);
 
   const small = fam === "small";
-  const dim = small ? [128, 30] : [300, 34];
+  const dim = small ? [128, 41] : [300, 45];
   const tl = w.addImage(timeline(data.days ? data.days[T] : null, nh, dim[0], dim[1]));
   tl.imageSize = new Size(dim[0], dim[1]);
   w.addSpacer(8);
@@ -714,7 +783,7 @@ function renderAltro(){var h='',ls=db.inf.slice().sort(function(a,b){return b.d.
 function widgetData(){var T=today(),n=dn(T),days={},k,st=mstats(T.slice(0,7)),mz=mezziUso(),al=valerts(mz?mz.l:null);
  for(k=-1;k<=6;k++){(function(D){var W=twork(D,0),op=null;db.g.forEach(function(e){if(!e.ty&&e.d===D&&e.i&&!e.o){var a=th(e.i);if(a!=null&&(op==null||a<op))op=a}});
   var has=W.length>0||op!=null||db.g.some(function(e){return e.d===D||(multi(e)&&e.d<=D&&e.od>=D)});
-  days[D]={w:W.map(function(x){return[+x[0].toFixed(2),+x[1].toFixed(2)]}),h:has?1:0,o:op==null?null:+op.toFixed(2)}})(fromDn(n+k))}
+  days[D]={w:W.map(function(x){return[+x[0].toFixed(2),+x[1].toFixed(2)]}),h:has?1:0,o:op==null?null:+op.toFixed(2),sp:dutySpans(D,0).filter(function(x){return x[0]<24}).map(function(x){return+x[0].toFixed(2)})}})(fromDn(n+k))}
  return{ver:1,T:T,days:days,m:{l:mlabel(T.slice(0,7)),ore:+st.ore.toFixed(3),T:+db.s.h168||168,gl:st.gl,g:st.g,nf:st.nf,tu:st.tu,fm:st.fm,fe:st.fe,fh:st.fh},v:al.map(function(x){return{t:x.t,w:x.w,l:x.l}})}}
 function widgetUrl(){return 'scriptable:///run/GuidaWidget?d='+encodeURIComponent(JSON.stringify(widgetData()))}
 function renderDati(){var s=db.s,h='<div class="card"><h2>Soglie</h2><label>Ore mensili massime</label><input id="s1" inputmode="numeric" value="'+s.h168+'"><label>Notti usuranti a turni (soglia annua)</label><input id="s2" inputmode="numeric" value="'+s.notti+'"><label>Giorni alla scadenza infrazione</label><input id="s3" inputmode="numeric" value="'+s.scad+'"><label>Preavviso scadenza infrazioni (giorni)</label><input id="s4" inputmode="numeric" value="'+s.prev+'"><label>Preavviso scadenze mezzi (giorni)</label><input id="s5" inputmode="numeric" value="'+(s.pm==null?30:s.pm)+'"><button class="btn s" id="ss">Salva soglie</button><div class="mu" style="margin-top:12px">Limiti di guida usati: 9 h al giorno (10 h al massimo 2 volte a settimana), 56 h a settimana, 90 h in 2 settimane.</div></div>';
@@ -879,6 +948,19 @@ function twork(T,nh){var t0=dn(T)*24,out=[];db.g.forEach(function(e){if(e.ty)ret
  if(w==null){if(e.d!==T||e.o)return;B=t0+nh}else B=A+w;
  var s=Math.max(A,t0),f=Math.min(B,t0+24);if(f>s)out.push([s-t0,f-t0])});
  out.sort(function(x,y){return x[0]-y[0]});var m=[];out.forEach(function(x){var l=m[m.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else m.push(x.slice())});return m}
+function tf(h){var m=Math.round((((h%24)+24)%24)*60);return pad(Math.floor(m/60)%24)+':'+pad(m%60)}
+function dutySpans(T,nh){var t0=dn(T)*24,iv=[];db.g.forEach(function(e){if(e.ty)return;var a=th(e.i);if(a==null)return;var A=dn(e.d)*24+a-t0,w=worked(e),B;
+ if(w==null){if(e.d!==T||e.o)return;B=Math.max(A,nh)}else B=A+w;if(B>-24&&A<24)iv.push([A,B])});
+ iv.sort(function(x,y){return x[0]-y[0]});var sp=[];iv.forEach(function(x){var l=sp[sp.length-1];if(l&&x[0]-l[1]<9)l[1]=Math.max(l[1],x[1]);else sp.push(x.slice())});return sp}
+function tlSpan(nh){var el=$('#tlx');if(!el||!el.style)return;var sp=dutySpans(today(),nh),cur=null,i;
+ for(i=0;i<sp.length;i++)if(sp[i][0]<=nh)cur=sp[i];
+ if(!cur)for(i=0;i<sp.length;i++)if(sp[i][0]>nh&&sp[i][0]<24){cur=sp[i];break}
+ var h='';
+ if(cur&&cur[0]+15>0){var S=cur[0],E=S+15,sl=Math.max(0,S)/24*100;
+  if(E<=24){var al=S<0?' a nn':sl<9?' a':sl>91?' z':'';
+   h='<span class="tst'+al+'" style="left:'+(S<0?0:sl).toFixed(2)+'%">'+(S<0?'\u2039 ':'')+tf(S)+'</span><i class="pal'+(E>78?' rl':'')+'" style="left:'+(E/24*100).toFixed(2)+'%"><b>'+tf(E)+'</b></i>'}
+  else h='<span class="tst cmb">'+(S<0?'\u2039 ':'')+tf(S)+' \u2192 <u>'+tf(E)+'</u></span><i class="pal e"></i>'}
+ if(el.getAttribute('data-sig')!==h){el.innerHTML=h;el.setAttribute('data-sig',h)}}
 function renderTl(){var el=$('#tl');if(!el||!el.style)return;var T=today(),n=new Date(),nh=n.getHours()+n.getMinutes()/60+n.getSeconds()/3600,W=twork(T,nh),
  has=W.length>0||db.g.some(function(e){return e.d===T||(multi(e)&&e.d<=T&&e.od>=T)}),sg=[],cur=0,px=el.clientWidth||340;
  function add(c,a,b){if(b-a>0.01)sg.push({c:c,a:a,b:b})}
@@ -893,7 +975,7 @@ function renderTl(){var el=$('#tl');if(!el||!el.style)return;var T=today(),n=new
   sg.forEach(function(x,i){var e=el.children[i];e.style.left=L(x);e.style.width=Wd(x)});el.lastChild.style.left=nl}
  else{var wh=document.querySelector('.tabs button[data-t="guida"] svg'),WH=wh?wh.outerHTML:'',h='';
   sg.forEach(function(x){var ic=(px*(x.b-x.a)/24>=22)?(x.c==='r'?ICO_BUNK:(x.c.charAt(0)==='w'?WH:'')):'';h+='<i class="sg '+x.c+'" style="left:'+L(x)+';width:'+Wd(x)+'">'+ic+'</i>'});
-  el.innerHTML=h+'<b class="now" style="left:'+nl+'"></b>';el.setAttribute('data-sig',sig)}}
+  el.innerHTML=h+'<b class="now" style="left:'+nl+'"></b>';el.setAttribute('data-sig',sig)}tlSpan(nh)}
 tabUI('giorni');renderTl();setInterval(renderTl,15000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)renderTl()});
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.closest&&t.closest('.fg.g2'))updRoute()});
