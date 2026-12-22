@@ -238,8 +238,22 @@ label.lp{display:flex;align-items:center;gap:var(--s2)}
 #tlx .pal b{position:absolute;top:1px;left:10px;font-size:10px;font-weight:700;line-height:1.1;color:var(--ac);font-variant-numeric:tabular-nums}
 #tlx .pal.rl b{left:auto;right:10px}
 #tlx .pal.e{left:100%;margin-left:-2px}#tlx .pal.e::before{margin-left:-5px}
+
+/* ---- km mensili in alto ---- */
+#tkm{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;min-width:0;line-height:1.05}
+#tkm .v{font-size:22px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#tkm .u{margin-top:3px;color:var(--mu);font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+/* ---- ore notturne nel modulo ---- */
+.lp .pn.nn{color:var(--tx)}.lp .pn.dd{color:var(--mu)}
+.lp em.n{color:var(--bg);background:var(--tx);border-color:var(--tx)}
+.lp em.dg{color:var(--lb);background:rgba(255,255,255,.5)}
+.nt{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s3)}
+.nt .ch{padding:4px 8px;border:1px solid currentColor;font-size:12px;font-weight:700;line-height:1.2}
+.nt .ch.n{color:var(--bg);background:var(--tx);border-color:var(--tx)}
+.nt .ch.n2{color:var(--tx)}
+.nt .ch.z{color:var(--lb);background:rgba(120,120,120,.1)}
 </style></head><body>
-<div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><div id="tl" aria-hidden="true"></div><div id="tlx" aria-hidden="true"></div></div>
+<div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><span id="tkm" aria-live="polite"><span class="v">0</span><span class="u">km</span></span><div id="tl" aria-hidden="true"></div><div id="tlx" aria-hidden="true"></div></div>
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
 <div id="toast"></div>
 <div id="scrim"></div><div class="tabs"><div class="dh"><span class="lg"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5 10 12M20.5 10.5 14 12M12 14v7"/></svg></span><div><b>Guida</b><small>Registro attività</small></div></div><button data-t="giorni" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Giorni</span></button><button data-t="guida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5 10 12M20.5 10.5 14 12M12 14v7"/></svg><span>Guida</span></button><button data-t="mese"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Mese</span></button><button data-t="altro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="18.5" cy="12" r=".6"/></svg><span>Altro</span></button><button data-t="dati"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Dati</span></button></div>
@@ -635,7 +649,7 @@ function valerts(only){var a=[],pm=+db.s.pm||30;db.v.forEach(function(m){if(only
 try{var raw=localStorage.getItem(KEY);if(raw){var x0=JSON.parse(raw);x0=norm(x0);if(x0&&Array.isArray(x0.g)&&x0.inf&&x0.s)db=x0}}catch(e){}
 var $=function(s){return document.querySelector(s)};
 var ui={form:false,ed:null,inf:false,ied:null,vf:false,ved:null,tab:'giorni'};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Salvataggio non riuscito: fai un backup')}try{renderTl()}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Salvataggio non riuscito: fai un backup')}try{renderTl()}catch(e){};if(typeof kmTop==='function')kmTop()}
 function toast(t){var e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=''},2600)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nf(n,d){return n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d})}
@@ -679,23 +693,33 @@ function mstats(k){var o={ore:0,nf:0,sab:0,gl:0,km:0,tu:0,fi:0,fa:0,g:0,fm:0,fe:
 function dayRow(e,cd){var w=worked(e),mu=multi(e),sg=segs(e),dest,pl=e.t?e.t+(e.tr?' + '+e.tr:''):'',l2,hh=w;
  if(cd){var last=cd===e.od,sd=sg.filter(function(x){return x.d===cd})[0];hh=sd?sd.h:null;
   var t1=dm(cd)+' '+GG[wd(cd)]+' · '+(last?'chiusura viaggio':'viaggio in corso')+(last&&e.r?' · rientro a '+esc(e.r):'');
-  var t2=(last&&e.o?'chiuso alle '+e.o.slice(0,5):'continua')+' · aperto '+dm(e.d)+(e.p?' da '+esc(e.p):'')+(last&&gm2(e)?' · guida '+hm(gm2(e)):'')+(e.ct?' · cont. '+esc(e.ct):'')+(pl?' · '+pl:'');
+  var t2=(last&&e.o?'chiuso alle '+e.o.slice(0,5):'continua')+' · aperto '+dm(e.d)+(e.p?' da '+esc(e.p):'')+(last&&gm2(e)?' · guida '+hm(gm2(e)):'')+ntT(e,cd)+(e.ct?' · cont. '+esc(e.ct):'')+(pl?' · '+pl:'');
   return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+t1+(e.pr?' <span class="bad">●</span>':'')+'</div><div class="mu">'+t2+'</div></div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
  if(mu){var s0=sg[0];hh=s0?s0.h:null;dest=rtOf(e).join(' → ')||'—';if(e.z)dest+=' · '+e.z;
-  l2=(pl?pl+' · ':'')+'aperto '+dm(e.d)+(e.i?' '+e.i.slice(0,5):'')+' · chiuso '+dm(e.od)+(e.o?' '+e.o.slice(0,5):'')+(w!=null?' · totale '+hrs(w):'')+(e.gd?' · guida '+e.gd:'')+(e.gd2?' + '+e.gd2:'')+(e.ct?' · cont. '+esc(e.ct):'')+(e.nf?' · notte fuori':'');
+  l2=(pl?pl+' · ':'')+'aperto '+dm(e.d)+(e.i?' '+e.i.slice(0,5):'')+' · chiuso '+dm(e.od)+(e.o?' '+e.o.slice(0,5):'')+(w!=null?' · totale '+hrs(w):'')+(e.gd?' · guida '+e.gd:'')+(e.gd2?' + '+e.gd2:'')+ntT(e,e.d)+(e.ct?' · cont. '+esc(e.ct):'')+(e.nf?' · notte fuori':'');
  }else{dest=e.ty==='f'?'Fermo aziendale':e.ty==='v'?'Ferie':e.ty==='h'?'Festività':(e.ds&&e.ds.length)?rtOf(e).join(' → ')+(e.z?' · '+e.z:''):e.a?e.a+(e.z?' · '+e.z:''):(e.p||'—');
-  l2=w!=null?(pl?pl+' · ':'')+e.i.slice(0,5)+'–'+e.o.slice(0,5)+(e.gd?' · guida '+e.gd:'')+(e.ct?' · cont. '+esc(e.ct):'')+(e.nf?' · notte fuori':''):(e.ct?'cont. '+esc(e.ct)+(e.nf?' · ':'')+(e.nf?'notte fuori':''):(e.nf?'notte fuori':''))}
+  l2=w!=null?(pl?pl+' · ':'')+e.i.slice(0,5)+'–'+e.o.slice(0,5)+(e.gd?' · guida '+e.gd:'')+ntT(e,e.d)+(e.ct?' · cont. '+esc(e.ct):'')+(e.nf?' · notte fuori':''):(e.ct?'cont. '+esc(e.ct)+(e.nf?' · ':'')+(e.nf?'notte fuori':''):(e.nf?'notte fuori':''))}
  if(e.ty)l2=e.n||'';
  return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+dm(e.d)+' '+GG[wd(e.d)]+' · '+esc(dest)+(e.pr?' <span class="bad">●</span>':'')+'</div>'+(l2?'<div class="mu">'+l2+'</div>':'')+'</div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
 function formDay(){var e=ui.ed!=null?(byId(ui.ed)||{}):{},sp=!!e.ty,hc=sp?'hid':'';
  return '<div class="card"><h2>'+(ui.ed!=null?'Modifica giorno':'Nuovo giorno')+'</h2>'
  +'<div class="fg g1"><label>Data</label><input id="fd" type="date"><label>Tipo di giorno</label><select id="fy"><option value="">Lavoro</option><option value="f">Fermo aziendale</option><option value="v">Ferie</option><option value="h">Festività</option></select><div id="wf1" class="'+hc+'"><label>Camion (targa)</label><select id="ft">'+vOpts('c',e.t)+'</select><label>Rimorchio (targa)</label><select id="ftr">'+vOpts('r',e.tr)+'</select><div class="mu" style="margin-top:8px">Camion e rimorchi si aggiungono dalla scheda Altro, sezione Mezzi.</div></div></div>'
  +'<div id="wf" class="'+hc+'"><div class="fg g2"><label class="lp"><span class="pn o">'+PIN+'</span>Partenza<em class="o">Origine</em></label><input id="fp" list="lg" autocomplete="off"><label class="lp"><span class="pn d">'+PIN+'</span>Arrivo<em class="d">Destinazione</em></label><input id="fa" list="lg" autocomplete="off"><div id="fdl"></div><button type="button" class="btn s sm" id="fda">+ Aggiungi destinazione</button><label class="lp"><span class="pn r">'+RET+'</span>Rientro a (facoltativo)<em class="r">Ritorno</em></label><input id="fr" list="lg" autocomplete="off"><div id="frt" class="rt hid"></div><datalist id="lg">'+placesOpts()+'</datalist><label>Tipologia merce</label><input id="fm"><label>Numero container</label><input id="fct" autocapitalize="characters" autocomplete="off" placeholder="es. MSCU1234567"><label>Azienda (ritorno scarico/carico)</label><select id="fz">'+aOpts(e.z)+'</select><div class="mu" style="margin-top:8px">Le aziende si aggiungono dalla scheda Altro, sezione Aziende.</div></div>'
- +'<div class="fg g3"><label>Km</label><input id="fk" inputmode="numeric"><label>Ora entrata</label><input id="fi" type="time" step="1"><label>Data uscita (vuota se finisce lo stesso giorno)</label><input id="fod" type="date"><label>Ora uscita</label><input id="fo" type="time" step="1"><label>Guida giornaliera (h:mm)</label><input id="fgd" placeholder="es. 8:09"><label>Guida del giorno di uscita (h:mm, solo se il viaggio continua)</label><input id="fgd2" placeholder="es. 3:00"></div>'
+ +'<div class="fg g3"><label>Km</label><input id="fk" inputmode="numeric"><label class="lp"><span class="pn" id="fpn"></span>Ora entrata<em id="fen" class="hid"></em></label><input id="fi" type="time" step="1"><label>Data uscita (vuota se finisce lo stesso giorno)</label><input id="fod" type="date"><label>Ora uscita</label><input id="fo" type="time" step="1"><div id="fnh" class="nt hid"></div><label>Guida giornaliera (h:mm)</label><input id="fgd" placeholder="es. 8:09"><label>Guida del giorno di uscita (h:mm, solo se il viaggio continua)</label><input id="fgd2" placeholder="es. 3:00"></div>'
  +'<div class="fg g4"><label>Spesa lavorativa (€)</label><input id="fsp" inputmode="decimal"><div class="ck"><input id="fnf" type="checkbox"><span>Notte fuori</span></div><div class="ck"><input id="fpr" type="checkbox"><span>Azienda problematica</span></div></div></div>'
  +'<div class="fg g5"><label>Note</label><input id="fn"></div>'
  +'<button class="btn" id="sg">Salva</button>'+(ui.ed!=null?'<button class="btn d" id="dg">Elimina</button>':'')+'<button class="btn s" id="cg">Annulla</button></div>'}
-function fillDay(){var e=ui.ed!=null?byId(ui.ed):{d:ui.fd};e=e||{d:ui.fd};$('#fd').value=e.d||ui.fd;[['ty','fy'],['t','ft'],['tr','ftr'],['p','fp'],['a','fa'],['m','fm'],['ct','fct'],['z','fz'],['k','fk'],['i','fi'],['o','fo'],['od','fod'],['r','fr'],['gd','fgd'],['gd2','fgd2'],['sp','fsp'],['n','fn']].forEach(function(p){$('#'+p[1]).value=e[p[0]]==null?'':e[p[0]]});$('#fnf').checked=!!e.nf;$('#fpr').checked=!!e.pr;(e.ds||[]).forEach(function(x){addDest(x)});updRoute()}
+function fillDay(){var e=ui.ed!=null?byId(ui.ed):{d:ui.fd};e=e||{d:ui.fd};$('#fd').value=e.d||ui.fd;[['ty','fy'],['t','ft'],['tr','ftr'],['p','fp'],['a','fa'],['m','fm'],['ct','fct'],['z','fz'],['k','fk'],['i','fi'],['o','fo'],['od','fod'],['r','fr'],['gd','fgd'],['gd2','fgd2'],['sp','fsp'],['n','fn']].forEach(function(p){$('#'+p[1]).value=e[p[0]]==null?'':e[p[0]]});$('#fnf').checked=!!e.nf;$('#fpr').checked=!!e.pr;(e.ds||[]).forEach(function(x){addDest(x)});updRoute();updNight()}
+var MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>';
+/* ore notturne = ore di lavoro tra le 00:00 e le 05:00 (stessa fascia delle notti usuranti) */
+function nightOn(e,d){var w=worked(e);if(w==null)return 0;if(!multi(e)){var u=us(e);return d===e.d&&u?u.F:0}var s=th(e.i),t=s+w,k=dn(d)-dn(e.d);if(k<0||24*k>=t)return 0;return ov(s,t,24*k,24*k+5)}
+function ntT(e,d){var h=nightOn(e,d);return h>0.001?' · notturne '+hrs(h):''}
+function updNight(){var b=$('#fen'),pn=$('#fpn'),sm=$('#fnh');if(!b||!pn||!sm)return;var hi=th($('#fi').value),n=hi!=null&&hi>=0&&hi<5;
+ if(hi==null){b.className='hid';b.textContent='';pn.innerHTML=MOON;pn.className='pn'}else{b.className=n?'n':'dg';b.textContent=n?'Notturna':'Non notturna';pn.innerHTML=MOON;pn.className='pn '+(n?'nn':'dd')}
+ var e={d:$('#fd').value||today(),i:$('#fi').value,o:$('#fo').value,od:$('#fod').value,ty:''},u=us(e);
+ if(!u){sm.className='nt hid';sm.innerHTML='';return}
+ var h;if(u.F>0){h='<span class="ch n">Ore notturne '+hrs(u.F)+'</span>';if(u.t)h+='<span class="ch n2">Notte a turni'+(u.t>1?' ×'+u.t:'')+'</span>';if(u.f)h+='<span class="ch n2">Notte fissa'+(u.f>1?' ×'+u.f:'')+'</span>'}else h='<span class="ch z">Nessuna ora notturna</span>';
+ sm.className='nt';sm.innerHTML=h+'<div class="mu" style="width:100%">Fascia notturna 00:00–05:00</div>'}
 var PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',RET='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 function rtOf(e){return [e.p,e.a].concat(e.ds||[],[e.r]).filter(Boolean)}
 function placesOpts(){var c={};db.g.forEach(function(e){[e.p,e.a,e.r].concat(e.ds||[]).forEach(function(x){x=String(x||'').trim();if(x)c[x]=(c[x]||0)+1})});return Object.keys(c).sort(function(a,b){return c[b]-c[a]||a.localeCompare(b)}).slice(0,80).map(function(x){return '<option value="'+esc(x)+'">'}).join('')}
@@ -738,7 +762,7 @@ function renderMese(){var st=mstats(cur),h=nav(),T=db.s.h168,ecc=Math.max(0,st.o
  h+='<button class="btn s" id="pm" style="margin:0 0 19px">Scarica PDF riepilogo del mese</button>';
  h+='<div class="card"><div class="mu">Ore lavorate</div><div class="big'+(ecc>0?' bad':'')+'">'+hrs(st.ore)+'</div><div class="bar"><i class="'+(ecc>0?'bad':'')+'" style="width:'+Math.min(100,st.ore/T*100)+'%"></i></div><div class="mu" style="margin-top:8px">'+(ecc>0?'<span class="bad">SUPERATA: '+hrs(ecc)+' oltre le '+T+' ore</span>':'Entro la soglia di '+T+' ore (restano '+hrs(T-st.ore)+')')+'</div>';
  h+='<div class="g" style="margin-top:22px"><div><b>'+st.nf+'</b><span>notti fuori</span></div><div><b>'+st.sab+'</b><span>sabati lavorati</span></div><div><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+nf(st.km,0)+'</b><span>km</span></div><div><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div><div><b>'+st.fh+'</b><span>festività</span></div></div></div>';
- h+='<div class="card"><h2>Tempo usurante · '+mlabel(cur)+'</h2><div class="g"><div><b>'+st.tu+'</b><span>notti a turni</span></div><div><b>'+st.fi+'</b><span>notti fisse</span></div><div><b>'+hrs(st.fa)+'</b><span>ore 00–05</span></div></div></div>';
+ h+='<div class="card"><h2>Tempo usurante · '+mlabel(cur)+'</h2><div class="g"><div><b>'+st.tu+'</b><span>notti a turni</span></div><div><b>'+st.fi+'</b><span>notti fisse</span></div><div><b>'+hrs(st.fa)+'</b><span>ore notturne 00–05</span></div></div></div>';
  var yt=0,rows='';
  for(var m=1;m<=12;m++){var k=yr+'-'+pad(m),s2=mstats(k);yt+=s2.tu;if(!ents2(k).length)continue;var e2=Math.max(0,s2.ore-T);rows+='<div class="row"><span>'+MESI[m-1]+'</span><span class="'+(e2>0?'bad':'')+'">'+hrs(s2.ore)+' · '+s2.nf+' notti · '+s2.tu+' usur.</span></div>'}
  var N=db.s.notti;
@@ -835,24 +859,27 @@ PdfDoc.prototype.bytes=function(){var n=this.pg.length,objs=[],i,self=this;
 function pdfMese(){var k=cur,st=mstats(k),T=db.s.h168,ecc=Math.max(0,st.ore-T),yr=k.slice(0,4),ks=ents2(k),N=db.s.notti,d=new PdfDoc(),tg=0,yt=0,m;
  if(!ks.length)return toast('Nessun giorno registrato in questo mese');
  tg=st.g;for(m=1;m<=12;m++)yt+=mstats(yr+'-'+pad(m)).tu;
+ var nsum=0;rowsOf(k).forEach(function(r){if(!r.e.ty)nsum+=nightOn(r.e,r.c||r.e.d)});
  d.title('Riepilogo mensile — '+mlabel(k),'Generato il '+dmy(today()));
  d.stats([[hrs(st.ore),'ore lavorate',ecc>0],[hm(tg),'ore di guida'],[ecc>0?hrs(ecc):hrs(T-st.ore),ecc>0?'oltre la soglia':'margine sulla soglia',ecc>0],[T+' h','soglia mensile'],
   [st.gl,'giorni lavorati'],[st.nf,'notti fuori'],[st.sab,'sabati lavorati'],[nf(st.km,0),'km'],
   [st.fm,'fermo aziendale'],[st.fe,'ferie'],[st.fh,'festività'],[st.tu,'notti usuranti a turni'],[st.fi,'notti fisse'],
-  [hrs(st.fa),'ore 00–05'],[yt+' / '+N,'notti a turni '+yr]],4);
+  [hrs(nsum),'ore notturne 00–05'],[yt+' / '+N,'notti a turni '+yr]],4);
  var first=dn(k+'-01'),last=dn(shift(k,1)+'-01')-1,mon=first-wd(k+'-01')+1,wr=[];
  for(var n=mon;n<=last;n+=7){var s=gsum(n,n+6);if(!s)continue;var b=gsum(n-7,n+6),ws=s>3360,wb=b>5400;wr.push({c:[dm(fromDn(n))+' – '+dm(fromDn(n+6)),hm(s),'56:00',hm(b)+' / 90:00',ws?'SUPERATA 56 h':wb?'SUPERATA 90 h':'ok'],bad:ws||wb})}
  if(wr.length){d.h2('Guida per settimana (lun–dom)');d.table([{w:120},{w:80,a:'r'},{w:70,a:'r'},{w:120,a:'r'},{w:125,a:'r'}],['Settimana','Guida','Limite','2 settimane','Esito'],wr);d.note('Controllo orientativo dei soli tempi di guida inseriti: non verifica pause, riposi, guida continuativa o deroghe. Verificare sempre con il tachigrafo.')}
  d.h2('Registro giornaliero');
  var rows=rowsOf(k).map(function(r){var e=r.e,c=r.c,w=worked(e),mu=multi(e),dest,nt=[],dd=c||e.d,sd=segs(e).filter(function(x){return x.d===dd})[0],hh=sd?sd.h:w;
-  if(e.ty){dest=e.ty==='f'?'Fermo aziendale':e.ty==='h'?'Festività':'Ferie';if(e.n)nt.push(e.n);return[dm(e.d)+' '+GG[wd(e.d)],dest,'','','','','',nt.join(' · ')]}
+  if(e.ty){dest=e.ty==='f'?'Fermo aziendale':e.ty==='h'?'Festività':'Ferie';if(e.n)nt.push(e.n);return[dm(e.d)+' '+GG[wd(e.d)],dest,'','','','','','',nt.join(' · ')]}
   if(c){var last=c===e.od;if(e.pr)nt.push('azienda segnalata');if(gsum(dn(c),dn(c))>600)nt.push('guida oltre 10 h');nt.push('viaggio aperto il '+dm(e.d)+(last?', chiuso il '+dm(c):''));if(last&&e.n)nt.push(e.n);
-   return[dm(c)+' '+GG[wd(c)],(last?'Chiusura viaggio':'Viaggio in corso')+(last&&e.r?' · rientro a '+e.r:''),(e.t||'')+(e.tr?' + '+e.tr:''),last&&e.o?'00:00–'+e.o.slice(0,5):'00:00–24:00',hh!=null?hrs(hh):'',last&&gm2(e)?hm(gm2(e)):'','',nt.join(' · ')]}
+   return[dm(c)+' '+GG[wd(c)],(last?'Chiusura viaggio':'Viaggio in corso')+(last&&e.r?' · rientro a '+e.r:''),(e.t||'')+(e.tr?' + '+e.tr:''),last&&e.o?'00:00–'+e.o.slice(0,5):'00:00–24:00',hh!=null?hrs(hh):'',nightOn(e,c)>0.001?hrs(nightOn(e,c)):'',last&&gm2(e)?hm(gm2(e)):'','',nt.join(' · ')]}
   dest=(mu||(e.ds&&e.ds.length))?rtOf(e).join(' > ')+(e.z?' · '+e.z:''):(e.a?((e.p?e.p+' → ':'')+e.a+(e.z?' · '+e.z:'')):(e.p||'—'));if(e.m)dest+='\n'+e.m;if(e.ct)dest+='\nContainer '+e.ct;
+  var hi=th(e.i),un=us(e);if(hi!=null&&hi<5)nt.push('entrata notturna');if(un&&un.t)nt.push('notte a turni');if(un&&un.f)nt.push('notte fissa');
   if(e.nf)nt.push('notte fuori');if(e.pr)nt.push('azienda segnalata');if(gsum(dn(e.d),dn(e.d))>600)nt.push('guida oltre 10 h');if(mu)nt.push('viaggio aperto, chiude il '+dm(e.od));if(e.n)nt.push(e.n);
-  return[dm(e.d)+' '+GG[wd(e.d)],dest.replace(/→/g,'>'),(e.t||'')+(e.tr?' + '+e.tr:''),w!=null?(mu?e.i.slice(0,5)+'–24:00':e.i.slice(0,5)+'–'+e.o.slice(0,5)):'',hh!=null?hrs(hh):'',gm(e)?hm(gm(e)):'',e.k?nf(+e.k,0):'',nt.join(' · ')]});
- rows.push({c:['Totale','','','',hrs(st.ore),hm(tg),nf(st.km,0),''],b:true});
- d.table([{w:50},{w:112},{w:80},{w:62},{w:38,a:'r'},{w:38,a:'r'},{w:38,a:'r'},{w:97,ix:6}],['Data','Destinazione','Mezzi','Orario','Ore','Guida','Km','Note'],rows);
+  return[dm(e.d)+' '+GG[wd(e.d)],dest.replace(/→/g,'>'),(e.t||'')+(e.tr?' + '+e.tr:''),w!=null?(mu?e.i.slice(0,5)+'–24:00':e.i.slice(0,5)+'–'+e.o.slice(0,5)):'',hh!=null?hrs(hh):'',nightOn(e,e.d)>0.001?hrs(nightOn(e,e.d)):'',gm(e)?hm(gm(e)):'',e.k?nf(+e.k,0):'',nt.join(' · ')]});
+ rows.push({c:['Totale','','','',hrs(st.ore),hrs(nsum),hm(tg),nf(st.km,0),''],b:true});
+ d.table([{w:50},{w:98},{w:74},{w:60},{w:36,a:'r'},{w:36,a:'r'},{w:36,a:'r'},{w:34,a:'r'},{w:91,ix:6}],['Data','Destinazione','Mezzi','Orario','Ore','Notte','Guida','Km','Note'],rows);
+ d.note('Notte = ore lavorate tra le 00:00 e le 05:00. Notte a turni: almeno 6 ore consecutive di lavoro con 5 ore nella fascia. Notte fissa: almeno 3 ore nella fascia.');
  dl('riepilogo_'+k+'.pdf','application/pdf',d.bytes())}
 
 function pdfInf(){var ls=db.inf.map(function(x){return{x:x,s:infst(x),p:infpt(x)}}).filter(function(o){return o.s.left>=0}).sort(function(a,b){return a.s.left-b.s.left||a.x.d.localeCompare(b.x.d)});
@@ -869,7 +896,8 @@ function pdfInf(){var ls=db.inf.map(function(x){return{x:x,s:infst(x),p:infpt(x)
  var ex=db.inf.length-ls.length;d.note('Sono incluse le infrazioni con scadenza non ancora trascorsa (aperte, in scadenza e chiuse).'+(ex?' Escluse '+ex+' già scadute.':''));
  dl('infrazioni_non_scadute_'+today()+'.pdf','application/pdf',d.bytes())}
 
-function render(){({giorni:renderGiorni,guida:renderGuida,mese:renderMese,altro:renderAltro,dati:renderDati})[ui.tab]()}
+function kmTop(){var el=$('#tkm');if(!el)return;var km=mstats(cur).km;el.querySelector('.v').textContent=nf(km,0);el.querySelector('.u').textContent='km · '+MESI[+cur.slice(5)-1].slice(0,3);el.title='Km di '+mlabel(cur)}
+function render(){kmTop();({giorni:renderGiorni,guida:renderGuida,mese:renderMese,altro:renderAltro,dati:renderDati})[ui.tab]()}
 function tab(t){ui.tab=t;['giorni','guida','mese','altro','dati'].forEach(function(x){$('#v-'+x).className=x===t?'':'hid'});document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});render();window.scrollTo(0,0);tabUI(t);var tt=$('#tt');if(tt)tt.textContent=t.charAt(0).toUpperCase()+t.slice(1);if(window.closeMenu)closeMenu()}
 function dl(name,type,bytes){
  var blob=new Blob([bytes],{type:type});
@@ -979,5 +1007,7 @@ function renderTl(){var el=$('#tl');if(!el||!el.style)return;var T=today(),n=new
 tabUI('giorni');renderTl();setInterval(renderTl,15000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)renderTl()});
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.closest&&t.closest('.fg.g2'))updRoute()});
+['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){var t=e.target;if(t&&(t.id==='fd'||(t.closest&&t.closest('.fg.g3'))))updNight()})});
+kmTop();
 renderGiorni();
 </script></body></html>
