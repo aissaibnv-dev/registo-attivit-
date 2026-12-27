@@ -281,6 +281,13 @@ label.lp{display:flex;align-items:center;gap:var(--s2)}
 
 /* la barra in alto e' fissa: lo scorrimento verso un campo non deve finirci sotto */
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 150px)}
+
+/* ---- manutenzione: classi, filtro ---- */
+.seg{display:flex;gap:6px;margin:var(--s3) 0 var(--s2)}
+.chip{flex:1;min-width:0;height:36px;padding:0 4px;border:var(--bw) solid var(--tx);border-radius:var(--rad);background:transparent;color:var(--tx);font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.chip.on{background:var(--tx);color:var(--bg)}
+.tg{display:inline-block;margin:0 6px 2px 0;padding:1px 6px;border:1px solid currentColor;font-size:9.5px;font-weight:700;letter-spacing:.08em;line-height:1.3;text-transform:uppercase}
+.tg.s{color:var(--rd)}.tg.o{color:var(--gr)}
 </style></head><body>
 <div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><span id="tkm" aria-live="polite"><span class="v">0</span><span class="u">km</span></span><div id="tl" aria-hidden="true"></div><div id="tlx" aria-hidden="true"></div><div id="tlb" aria-hidden="true"><div class="br o"><span class="lb">Ord. 13 h</span><span class="tk"><i></i></span><span class="rt"></span></div><div class="br e"><span class="lb">Est. 15 h</span><span class="tk"><i></i></span><span class="rt"></span></div></div></div>
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
@@ -658,7 +665,7 @@ var GG=['','lun','mar','mer','gio','ven','sab','dom'];
 var TIPI=['Eccesso di velocità','Guida senza scheda tachigrafica','Superamento limiti di guida','Pausa di 45 minuti violata','Altra infrazione'];
 var KEY='guida_v2',db={g:[],v:[],inf:[],az:[],mn:[],u:{},azm:1,s:{h168:168,notti:64,scad:56,prev:7,pm:30}};
 function norm(x){if(x&&x.g&&!Array.isArray(x.g)){x.g=Object.keys(x.g).sort().map(function(d,i){var e=x.g[d];e.d=d;e.id=e.id||(i+1);return e})}
- if(x&&Array.isArray(x.g)){x.v=Array.isArray(x.v)?x.v:[];x.az=Array.isArray(x.az)?x.az:[];x.mn=Array.isArray(x.mn)?x.mn:[];if(!x.u||typeof x.u!=='object')x.u={};if(x.s&&x.s.pm==null)x.s.pm=30;
+ if(x&&Array.isArray(x.g)){x.v=Array.isArray(x.v)?x.v:[];x.az=Array.isArray(x.az)?x.az:[];x.mn=Array.isArray(x.mn)?x.mn:[];x.mn.forEach(function(m){if(!m.tp)m.tp='s'});if(!x.u||typeof x.u!=='object')x.u={};if(x.s&&x.s.pm==null)x.s.pm=30;
   if(!x.azm){var sn={};x.az.forEach(function(a){sn[String(a.n).toLowerCase()]=1});x.g.forEach(function(e){var z=String(e.z||'').trim();if(z&&!sn[z.toLowerCase()]){sn[z.toLowerCase()]=1;x.az.push({id:Date.now()+x.az.length,n:z,t:''})}});x.azm=1}
   x.g.forEach(function(e){if(e.ty==null){var tx=(e.t||'')+' '+(e.p||'');e.ty=/fermo\s*aziendale/i.test(tx)?'f':/ferie/i.test(tx)?'v':'';if(e.ty){e.t='';e.p=''}}if(e.tr==null)e.tr='';if(e.t)e.t=String(e.t).trim().toUpperCase()})}
  return x}
@@ -677,7 +684,7 @@ function vleft(d){return d?dn(d)-dn(today()):null}
 function valerts(only){var a=[],pm=+db.s.pm||30;db.v.forEach(function(m){if(only&&only.indexOf(m.t)<0)return;[['rev','Revisione',m.rev],['ass','Assicurazione',m.ass],['cr','Cronotachigrafo',m.k==='c'&&m.cr?addY(m.cr,2):'']].forEach(function(p){var l=vleft(p[2]);if(l!=null&&l<=pm)a.push({t:m.t,w:p[1],l:l})})});return a.sort(function(x,y){return x.l-y.l})}
 try{var raw=localStorage.getItem(KEY);if(raw){var x0=JSON.parse(raw);x0=norm(x0);if(x0&&Array.isArray(x0.g)&&x0.inf&&x0.s)db=x0}}catch(e){}
 var $=function(s){return document.querySelector(s)};
-var ui={form:false,ed:null,inf:false,ied:null,vf:false,ved:null,mnf:false,mned:null,tab:'giorni'};
+var ui={form:false,ed:null,inf:false,ied:null,vf:false,ved:null,mnf:false,mned:null,mnfl:'all',tab:'giorni'};
 function save(){IMPC=null;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Salvataggio non riuscito: fai un backup')}try{renderTl()}catch(e){};if(typeof kmTop==='function')kmTop()}
 function toast(t){var e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=''},2600)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -771,14 +778,28 @@ function userHtml(){var u=db.u||{};return '<div class="card"><h2>Dati autista</h
 function drvLine(){var u=db.u||{},n=((u.nome||'')+' '+(u.cognome||'')).trim(),p=[];if(n)p.push('Autista: '+n);if(u.dn)p.push('nato il '+dmy(u.dn));if(u.cf)p.push('C.F. '+u.cf);return p.join(' · ')}
 /* ---- manutenzione straordinaria ---- */
 function mnById(id){return db.mn.filter(function(m){return m.id===id})[0]||null}
-function mnHtml(){var ls=db.mn.slice().sort(function(a,b){return((a.st==='c')-(b.st==='c'))||b.d.localeCompare(a.d)}),ap=ls.filter(function(m){return m.st!=='c'}).length,h='<div class="card"><h2>Manutenzione straordinaria</h2>';
- if(!ls.length)h+='<div class="mu">Nessuna segnalazione. Aprine una scegliendo la targa del mezzo e scrivendo una nota.</div>';else h+='<div class="mu">'+ap+' aperte · '+(ls.length-ap)+' chiuse</div>';
- ls.forEach(function(m){h+='<div class="row tap" data-en="'+m.id+'"><div class="l"><div>'+esc(m.t)+' · '+dmy(m.d)+'</div><div class="mu">'+esc(m.n).replace(/\n/g,'<br>')+(m.st==='c'&&m.dc?'<br>chiusa il '+dmy(m.dc):'')+'</div></div><div class="r '+(m.st==='c'?'mu':'bad')+'">'+(m.st==='c'?'CHIUSA':'APERTA')+'</div></div>'});
- if(!ui.mnf)h+='<button class="btn" id="nm">+ Segnalazione</button>';return (ui.mnf?formMn():'')+h+'</div>'}
-function formMn(){var m=ui.mned!=null?mnById(ui.mned):null,pl=db.v.map(function(v){return v.t}),o='';if(m&&pl.indexOf(m.t)<0)pl.push(m.t);
+function mnHtml(){var f=ui.mnfl||'all',all=db.mn.slice().sort(function(a,b){return((a.st==='c')-(b.st==='c'))||b.d.localeCompare(a.d)}),ls=all.filter(function(m){return f==='all'||m.tp===f}),ap=all.filter(function(m){return m.st!=='c'}).length,no=all.filter(function(m){return m.tp==='o'}).length,h='<div class="card"><h2>Manutenzione</h2>';
+ if(!all.length)h+='<div class="mu">Nessuna voce. Registra interventi ordinari (tagliando, gomme) o straordinari (guasti): scegli la targa e scrivi una nota.</div>';
+ else h+='<div class="mu">'+ap+' aperte · '+(all.length-ap)+' chiuse · '+no+' ordinarie · '+(all.length-no)+' straordinarie</div><div class="seg">'+[['all','Tutte'],['o','Ordinarie'],['s','Straordinarie']].map(function(x){return '<button type="button" class="chip'+(f===x[0]?' on':'')+'" data-mf="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+ ls.forEach(function(m){h+='<div class="row tap" data-en="'+m.id+'"><div class="l"><div>'+esc(m.t)+' · '+dmy(m.d)+'</div><div class="mu"><span class="tg '+(m.tp==='o'?'o':'s')+'">'+mnTp(m)+'</span>'+(m.cat?esc(m.cat)+' · ':'')+esc(m.n).replace(/\n/g,'<br>')+(m.st==='c'&&m.dc?'<br>chiusa il '+dmy(m.dc):'')+'</div></div><div class="r '+(m.st==='c'?'mu':'bad')+'">'+(m.st==='c'?'CHIUSA':'APERTA')+'</div></div>'});
+ if(all.length&&!ls.length)h+='<div class="mu">Nessuna voce in questa classe.</div>';
+ if(!ui.mnf){h+='<button class="btn" id="nm">+ Segnalazione</button>';if(all.length)h+='<button class="btn s" id="mpdf">Scarica PDF manutenzione</button>'}
+ return (ui.mnf?formMn():'')+h+'</div>'}
+var MNC=['Tagliando e olio','Pneumatici','Freni','Motore e trasmissione','Impianto elettrico','Carrozzeria','Cronotachigrafo','Altro'];
+function mnTp(m){return m.tp==='o'?'Ordinaria':'Straordinaria'}
+function mnPdf(){if(!db.mn.length)return toast('Nessuna voce di manutenzione');var d=new PdfDoc(),ls=db.mn.slice().sort(function(a,b){return b.d.localeCompare(a.d)}),ap=ls.filter(function(m){return m.st!=='c'}),ch=ls.filter(function(m){return m.st==='c'}),no=ls.filter(function(m){return m.tp==='o'}).length;
+ d.title('Registro manutenzione','Generato il '+dmy(today())+' · voci aperte e chiuse',drvLine());
+ d.stats([[ls.length,'voci totali'],[ap.length,'aperte',ap.length>0],[ch.length,'chiuse'],[no+' / '+(ls.length-no),'ordinarie / straordinarie']],4);
+ function rows(a,cl){return a.map(function(m){var r=[dmy(m.d),m.t,mnTp(m),m.cat||'—',m.n];if(cl)r.push(m.dc?dmy(m.dc):'—');return r})}
+ d.h2('Voci aperte ('+ap.length+')');if(ap.length)d.table([{w:52},{w:62},{w:76},{w:86},{w:239}],['Data','Targa','Tipo','Categoria','Nota'],rows(ap,false));else d.note('Nessuna voce aperta.');
+ d.h2('Voci chiuse ('+ch.length+')');if(ch.length)d.table([{w:52},{w:62},{w:70},{w:76},{w:180},{w:75}],['Data','Targa','Tipo','Categoria','Nota','Chiusa il'],rows(ch,true));else d.note('Nessuna voce chiusa.');
+ d.note('Ordinaria = interventi programmati e di routine (tagliando, pneumatici, controlli periodici). Straordinaria = guasti e interventi non programmati.');
+ dl('manutenzione_'+today()+'.pdf','application/pdf',d.bytes())}
+function formMn(){var m=ui.mned!=null?mnById(ui.mned):null,o='',oc='<option value="">— nessuna —</option>';
  db.v.slice().sort(function(a,b){return a.t.localeCompare(b.t)}).forEach(function(v){o+='<option value="'+esc(v.t)+'">'+esc(v.t)+' · '+(v.k==='c'?'camion':'rimorchio')+'</option>'});if(m&&!db.v.some(function(v){return v.t===m.t}))o+='<option value="'+esc(m.t)+'">'+esc(m.t)+'</option>';
- return '<div class="card"><h2>'+(m?'Modifica segnalazione':'Nuova segnalazione')+'</h2><div class="fg g4"><label style="margin-top:0">Targa</label><select id="mnt">'+o+'</select><label>Data</label><input id="mnd" type="date"><label>Nota</label><textarea id="mnn" rows="4" placeholder="es. perdita olio, spia freni accesa, rumore alle sospensioni"></textarea><label>Stato</label><select id="mns"><option value="a">Aperta</option><option value="c">Chiusa</option></select></div><button class="btn" id="smn">Salva segnalazione</button>'+(m?'<button class="btn d" id="dmn">Elimina segnalazione</button>':'')+'<button class="btn s" id="cmn">Annulla</button></div>'}
-function fillMn(){var m=ui.mned!=null?mnById(ui.mned):null;if(m)$('#mnt').value=m.t;$('#mnd').value=(m&&m.d)||today();$('#mnn').value=(m&&m.n)||'';$('#mns').value=(m&&m.st)||'a'}
+ MNC.forEach(function(c){oc+='<option value="'+esc(c)+'">'+esc(c)+'</option>'});
+ return '<div class="card"><h2>'+(m?'Modifica voce':'Nuova voce')+'</h2><div class="fg g4"><label style="margin-top:0">Targa</label><select id="mnt">'+o+'</select><label>Tipo di manutenzione</label><select id="mnp"><option value="s">Straordinaria (guasto, non programmata)</option><option value="o">Ordinaria (programmata, di routine)</option></select><label>Categoria</label><select id="mnc">'+oc+'</select><label>Data</label><input id="mnd" type="date"><label>Nota</label><textarea id="mnn" rows="4" placeholder="es. perdita olio, spia freni accesa, cambio gomme"></textarea><label>Stato</label><select id="mns"><option value="a">Aperta</option><option value="c">Chiusa</option></select></div><button class="btn" id="smn">Salva voce</button>'+(m?'<button class="btn d" id="dmn">Elimina voce</button>':'')+'<button class="btn s" id="cmn">Annulla</button></div>'}
+function fillMn(){var m=ui.mned!=null?mnById(ui.mned):null;if(m)$('#mnt').value=m.t;$('#mnp').value=(m&&m.tp)||'s';$('#mnc').value=(m&&m.cat)||'';$('#mnd').value=(m&&m.d)||today();$('#mnn').value=(m&&m.n)||'';$('#mns').value=(m&&m.st)||'a'}
 /* ---- D.Lgs. 234/2007: notte = almeno 4 ore consecutive tra le 00:00 e le 07:00; lavoro notturno max 10 h ---- */
 function n234(e,d){var z={h:0,nw:false,over:false},w=worked(e);if(w==null)return z;var s=th(e.i),t=s+w,mu=multi(e),F=0,nw=false,ks=[],k,hh;
  if(mu){k=dn(d)-dn(e.d);if(k<0||24*k>=t)return z;ks=[k];hh=ov(s,t,24*k,24*k+24)}else{if(d!==e.d)return z;for(k=0;24*k<t;k++)ks.push(k);hh=w}
@@ -823,7 +844,7 @@ function updImp(){var sm=$('#fim');if(!sm||!$('#fi'))return;var e={id:-1,d:$('#f
  else h+='<span class="ch bd">Oltre '+IMP_EST+' h: non consentito</span>';
  sm.className='nt';sm.innerHTML=h}
 function renderGiorni(){var ks=entsOf(cur),rl=rowsOf(cur),st=mstats(cur),h=nav();
- var mz=mezziUso(),al=valerts(mz?mz.l:null),mo=db.mn.filter(function(m){return m.st!=='c'&&(!mz||mz.l.indexOf(m.t)>=0)});if(al.length||mo.length)h+='<div class="card"><h2>Scadenze mezzi</h2>'+al.map(function(x){return'<div class="row"><span>'+esc(x.t)+' · '+x.w+'</span><span class="'+(x.l<0?'bad':'wn')+'">'+(x.l<0?'scaduta da '+(-x.l)+' giorni':x.l===0?'scade oggi':'tra '+x.l+' giorni')+'</span></div>'}).join('')+mo.map(function(m){return'<div class="row"><span>'+esc(m.t)+' · manutenzione straordinaria</span><span class="bad">aperta dal '+dm(m.d)+'</span></div>'}).join('')+(mz?'<div class="mu" style="margin-top:12px">Mezzi in uso il '+dm(mz.d)+' · tutti i mezzi nella scheda Altro</div>':'')+'</div>';
+ var mz=mezziUso(),al=valerts(mz?mz.l:null),mo=db.mn.filter(function(m){return m.st!=='c'&&(!mz||mz.l.indexOf(m.t)>=0)});if(al.length||mo.length)h+='<div class="card"><h2>Scadenze mezzi</h2>'+al.map(function(x){return'<div class="row"><span>'+esc(x.t)+' · '+x.w+'</span><span class="'+(x.l<0?'bad':'wn')+'">'+(x.l<0?'scaduta da '+(-x.l)+' giorni':x.l===0?'scade oggi':'tra '+x.l+' giorni')+'</span></div>'}).join('')+mo.map(function(m){return'<div class="row"><span>'+esc(m.t)+' · manutenzione '+(m.tp==='o'?'ordinaria':'straordinaria')+'</span><span class="bad">aperta dal '+dm(m.d)+'</span></div>'}).join('')+(mz?'<div class="mu" style="margin-top:12px">Mezzi in uso il '+dm(mz.d)+' · tutti i mezzi nella scheda Altro</div>':'')+'</div>';
  h+='<div class="card"><div class="g"><div><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+hrs(st.ore)+'</b><span>ore lavorate</span></div>'+(st.fm||st.fe?'<div><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div>':'')+(st.fh?'<div><b>'+st.fh+'</b><span>festività</span></div>':'')+'</div>'+(ui.form?'':'<button class="btn" id="ng">+ Giorno</button>')+'</div>';
  if(ui.form)h+=formDay();
  h+='<div class="card"><h2>Registro ('+ks.length+')</h2>';
@@ -1025,11 +1046,13 @@ document.addEventListener('click',function(e){
   if(!en.ds.length)delete en.ds;
   if(en.ty)en={id:en.id,d:dt,ty:en.ty,t:'',tr:'',p:'',a:'',m:'',z:'',k:'',i:'',o:'',nf:false,sp:'',n:en.n,gd:'',pr:false};
   db.g=db.g.filter(function(e){return e.id!==en.id});db.g.push(en);save();cur=dt.slice(0,7);ui.form=false;ui.ed=null;renderGiorni();return toast(impWarn(en)||'Salvato ✓')}
+ if(d.mf){ui.mnfl=d.mf;return renderAltro()}
+ if(t.id==='mpdf')return mnPdf();
  if(t.id==='nm'){if(!db.v.length)return toast('Aggiungi prima un mezzo');ui.mnf=true;ui.mned=null;return renderAltro()}
  if(t.id==='cmn'){ui.mnf=false;ui.mned=null;return renderAltro()}
  if(t.id==='dmn'){if(confirm('Eliminare questa segnalazione?')){db.mn=db.mn.filter(function(m){return m.id!==ui.mned});save();ui.mnf=false;ui.mned=null;renderAltro()}return}
  if(t.id==='smn'){var mnT=$('#mnt').value,mnN=$('#mnn').value.trim();if(!mnT)return toast('Scegli la targa');if(!mnN)return toast('Scrivi una nota');
-  var mnO=ui.mned!=null?mnById(ui.mned):null,mnS=$('#mns').value,mnR={id:ui.mned!=null?ui.mned:Date.now(),t:mnT,d:$('#mnd').value||today(),n:mnN,st:mnS,dc:mnS==='c'?((mnO&&mnO.dc)||today()):''};
+  var mnO=ui.mned!=null?mnById(ui.mned):null,mnS=$('#mns').value,mnR={id:ui.mned!=null?ui.mned:Date.now(),t:mnT,d:$('#mnd').value||today(),n:mnN,tp:$('#mnp').value,cat:$('#mnc').value,st:mnS,dc:mnS==='c'?((mnO&&mnO.dc)||today()):''};
   db.mn=db.mn.filter(function(m){return m.id!==mnR.id});db.mn.push(mnR);save();ui.mnf=false;ui.mned=null;renderAltro();return toast('Segnalazione salvata ✓')}
  if(t.id==='sus'){var uCf=$('#ucf').value.trim().toUpperCase().replace(/\s+/g,'');db.u={nome:$('#unm').value.trim(),cognome:$('#ucg').value.trim(),dn:$('#udn').value,cf:uCf};save();return toast(uCf&&!cfOk(uCf)?'Salvato · attenzione: codice fiscale non valido':'Dati autista salvati ✓')}
  if(t.id==='nv'){ui.vf=true;ui.ved=null;return renderAltro()}
