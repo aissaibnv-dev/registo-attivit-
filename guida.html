@@ -295,6 +295,16 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 150px)}
 #tld .bn b{position:absolute;left:2px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#fff}
 #tld .bn svg{width:16px;height:16px;fill:none;stroke:#d4001a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nt .ch svg{width:14px;height:14px;margin-right:5px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- menu della scheda Dati ---- */
+.mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:0 0 var(--s2);padding:12px 14px;border:var(--bw) solid var(--tx);border-radius:var(--rad);background:var(--bg);color:var(--tx);text-align:left}
+.mrow:active{background:var(--tx);color:var(--bg)}
+.mrow .mk{flex:none;width:12px;height:12px;background:var(--tc)}
+.mrow .mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mrow .mt b{font-size:15px;font-weight:700;letter-spacing:.02em}
+.mrow .mt small{color:var(--mu);font-size:12px}
+.mrow:active .mt small{color:inherit}
+.mrow svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style></head><body>
 <div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><span id="tkm" aria-live="polite"><span class="v">0</span><span class="u">km</span></span><div id="tl" aria-hidden="true"></div><div id="tld" aria-hidden="true"></div><div id="tlx" aria-hidden="true"></div><div id="tlb" aria-hidden="true"><div class="br o"><span class="lb">Ord. 13 h</span><span class="tk"><i></i></span><span class="rt"></span></div><div class="br e"><span class="lb">Est. 15 h</span><span class="tk"><i></i></span><span class="rt"></span></div></div></div>
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
@@ -709,7 +719,7 @@ function vleft(d){return d?dn(d)-dn(today()):null}
 function valerts(only){var a=[],pm=+db.s.pm||30;db.v.forEach(function(m){if(only&&only.indexOf(m.t)<0)return;[['rev','Revisione',m.rev],['ass','Assicurazione',m.ass],['cr','Cronotachigrafo',m.k==='c'&&m.cr?addY(m.cr,2):'']].forEach(function(p){var l=vleft(p[2]);if(l!=null&&l<=pm)a.push({t:m.t,w:p[1],l:l})})});return a.sort(function(x,y){return x.l-y.l})}
 try{var raw=localStorage.getItem(KEY);if(raw){var x0=JSON.parse(raw);x0=norm(x0);if(x0&&Array.isArray(x0.g)&&x0.inf&&x0.s)db=x0}}catch(e){}
 var $=function(s){return document.querySelector(s)};
-var ui={form:false,ed:null,inf:false,ied:null,vf:false,ved:null,mnf:false,mned:null,mnfl:'all',tab:'giorni'};
+var ui={form:false,ed:null,inf:false,ied:null,vf:false,ved:null,mnf:false,mned:null,mnfl:'all',dsec:null,tab:'giorni'};
 function save(){IMPC=null;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Salvataggio non riuscito: fai un backup')}try{renderTl()}catch(e){};if(typeof kmTop==='function')kmTop()}
 function toast(t){var e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=''},2600)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -962,10 +972,20 @@ function widgetData(){var T=today(),n=dn(T),days={},k,st=mstats(T.slice(0,7)),mz
   days[D]={w:W.map(function(x){return[+x[0].toFixed(2),+x[1].toFixed(2)]}),h:has?1:0,o:op==null?null:+op.toFixed(2),sp:dutySpans(D,0).filter(function(x){return x[0]<24}).map(function(x){return+x[0].toFixed(2)}),lim:impLimDay(D),dv:divOn(D)}})(fromDn(n+k))}
  return{ver:1,T:T,days:days,m:{l:mlabel(T.slice(0,7)),ore:+st.ore.toFixed(3),T:+db.s.h168||168,gl:st.gl,g:st.g,nf:st.nf,tu:st.tu,fm:st.fm,fe:st.fe,fh:st.fh},v:al.map(function(x){return{t:x.t,w:x.w,l:x.l}})}}
 function widgetUrl(){return 'scriptable:///run/GuidaWidget?d='+encodeURIComponent(JSON.stringify(widgetData()))}
-function renderDati(){var s=db.s,h=userHtml()+'<div class="card"><h2>Soglie</h2><label>Ore mensili massime</label><input id="s1" inputmode="numeric" value="'+s.h168+'"><label>Notti usuranti a turni (soglia annua)</label><input id="s2" inputmode="numeric" value="'+s.notti+'"><label>Giorni alla scadenza infrazione</label><input id="s3" inputmode="numeric" value="'+s.scad+'"><label>Preavviso scadenza infrazioni (giorni)</label><input id="s4" inputmode="numeric" value="'+s.prev+'"><label>Preavviso scadenze mezzi (giorni)</label><input id="s5" inputmode="numeric" value="'+(s.pm==null?30:s.pm)+'"><button class="btn s" id="ss">Salva soglie</button><div class="mu" style="margin-top:12px">Limiti di guida usati: 9 h al giorno (10 h al massimo 2 volte a settimana), 56 h a settimana, 90 h in 2 settimane.<br>Impegno giornaliero: ordinario 13 h; esteso 15 h al massimo 3 volte a settimana; frazionato con pausa di almeno 3 h (Reg. CE 561/2006, art. 8).<br>Divieti di circolazione mezzi oltre 7,5 t: calendario 2027 (DM 282/2026).</div></div>';
- h+='<div class="card"><h2>Backup</h2><div class="mu">I dati restano solo su questo telefono. Fai ogni tanto un backup e salvalo nell\'app File.</div><button class="btn s" id="ex">Esporta backup (.json)</button><button class="btn s" id="im">Importa backup</button><input type="file" id="fi2" accept=".json,application/json" class="hid"></div>';
- h+='<div class="card"><h2>Widget iPhone</h2><div class="mu">Mostra sulla Home la cronologia di oggi, le ore del mese e le scadenze dei mezzi. Serve l\'app gratuita Scriptable.</div><button class="btn" id="wg">Aggiorna widget</button><button class="btn s" id="wc">Copia script per Scriptable</button><div class="mu" style="margin-top:12px">1 · Tocca Copia script<br>2 · In Scriptable: + , incolla, chiama lo script GuidaWidget<br>3 · Tocca Aggiorna widget e conferma l\'apertura di Scriptable<br>4 · Aggiungi alla Home un widget Scriptable e scegli GuidaWidget</div></div>';
- h+='<div class="card"><button class="btn d" id="rs">Cancella tutti i dati</button></div><div class="mu" style="text-align:center">'+db.g.length+' viaggi · '+db.inf.length+' infrazioni</div>';
+function soglieHtml(){var s=db.s;return '<div class="card"><h2>Soglie</h2><label>Ore mensili massime</label><input id="s1" inputmode="numeric" value="'+s.h168+'"><label>Notti usuranti a turni (soglia annua)</label><input id="s2" inputmode="numeric" value="'+s.notti+'"><label>Giorni alla scadenza infrazione</label><input id="s3" inputmode="numeric" value="'+s.scad+'"><label>Preavviso scadenza infrazioni (giorni)</label><input id="s4" inputmode="numeric" value="'+s.prev+'"><label>Preavviso scadenze mezzi (giorni)</label><input id="s5" inputmode="numeric" value="'+(s.pm==null?30:s.pm)+'"><button class="btn s" id="ss">Salva soglie</button><div class="mu" style="margin-top:12px">Limiti di guida usati: 9 h al giorno (10 h al massimo 2 volte a settimana), 56 h a settimana, 90 h in 2 settimane.<br>Impegno giornaliero: ordinario 13 h; esteso 15 h al massimo 3 volte a settimana; frazionato con pausa di almeno 3 h (Reg. CE 561/2006, art. 8).<br>Divieti di circolazione mezzi oltre 7,5 t: calendario 2027 (DM 282/2026).</div></div>'}
+function backupHtml(){return '<div class="card"><h2>Backup</h2><div class="mu">I dati restano solo su questo telefono. Fai ogni tanto un backup e salvalo nell\'app File.</div><button class="btn s" id="ex">Esporta backup (.json)</button><button class="btn s" id="im">Importa backup</button><input type="file" id="fi2" accept=".json,application/json" class="hid"></div>'}
+function widgetHtml(){return '<div class="card"><h2>Widget iPhone</h2><div class="mu">Mostra sulla Home la cronologia di oggi, le ore del mese e le scadenze dei mezzi. Serve l\'app gratuita Scriptable.</div><button class="btn" id="wg">Aggiorna widget</button><button class="btn s" id="wc">Copia script per Scriptable</button><div class="mu" style="margin-top:12px">1 · Tocca Copia script<br>2 · In Scriptable: + , incolla, chiama lo script GuidaWidget<br>3 · Tocca Aggiorna widget e conferma l\'apertura di Scriptable<br>4 · Aggiungi alla Home un widget Scriptable e scegli GuidaWidget</div></div>'}
+var DSEC={autista:'Dati autista',soglie:'Soglie',backup:'Backup',widget:'Widget iPhone'};
+function dSub(k){var u=db.u||{},n;
+ if(k==='autista'){n=((u.nome||'')+' '+(u.cognome||'')).trim();return n||'Non impostati'}
+ if(k==='mezzi'){n=valerts(null).length;return n?n+(n===1?' scadenza in arrivo':' scadenze in arrivo'):'Nessuna scadenza in arrivo'}
+ if(k==='soglie')return '5 soglie impostate';
+ if(k==='backup')return 'Ultimo backup: '+(db.lb?dmy(db.lb):'mai');
+ return db.lw?'Aggiornato il '+dmy(db.lw):'Widget disponibili'}
+function dRow(k,t){return '<button type="button" class="mrow" data-ds="'+k+'"><span class="mk"></span><span class="mt"><b>'+t+'</b><small>'+esc(dSub(k))+'</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>'}
+function renderDati(){var sec=ui.dsec,h;
+ if(sec&&DSEC[sec]){h='<div class="nav"><button type="button" class="ib" data-ds="menu" aria-label="Indietro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>'+DSEC[sec]+'</b><span style="width:40px"></span></div>'+(sec==='autista'?userHtml():sec==='soglie'?soglieHtml():sec==='backup'?backupHtml():widgetHtml())}
+ else h=dRow('autista','Dati autista')+dRow('mezzi','Scadenze mezzi')+dRow('soglie','Soglie')+dRow('backup','Backup')+dRow('widget','Widget iPhone')+'<div class="card" style="margin-top:var(--s4)"><button class="btn s" id="wg">Aggiorna widget</button><button class="btn s" id="wc">Copia script per Scriptable</button></div><div class="card"><button class="btn d" id="rs">Cancella tutti i dati</button></div><div class="mu" style="text-align:center">'+db.g.length+' viaggi · '+db.inf.length+' infrazioni</div>';
  $('#v-dati').innerHTML=h}
 
 /* ---- PDF (generatore minimale, senza librerie) ---- */
@@ -1053,7 +1073,7 @@ function pdfInf(){var ls=db.inf.map(function(x){return{x:x,s:infst(x),p:infpt(x)
 
 function kmTop(){var el=$('#tkm');if(!el)return;var km=mstats(cur).km;el.querySelector('.v').textContent=nf(km,0);el.querySelector('.u').textContent='km · '+MESI[+cur.slice(5)-1].slice(0,3);el.title='Km di '+mlabel(cur)}
 function render(){IMPC=null;kmTop();({giorni:renderGiorni,guida:renderGuida,mese:renderMese,altro:renderAltro,dati:renderDati})[ui.tab]()}
-function tab(t){ui.tab=t;['giorni','guida','mese','altro','dati'].forEach(function(x){$('#v-'+x).className=x===t?'':'hid'});document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});render();window.scrollTo(0,0);tabUI(t);var tt=$('#tt');if(tt)tt.textContent=t.charAt(0).toUpperCase()+t.slice(1);if(window.closeMenu)closeMenu()}
+function tab(t){ui.tab=t;if(t==='dati')ui.dsec=null;['giorni','guida','mese','altro','dati'].forEach(function(x){$('#v-'+x).className=x===t?'':'hid'});document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});render();window.scrollTo(0,0);tabUI(t);var tt=$('#tt');if(tt)tt.textContent=t.charAt(0).toUpperCase()+t.slice(1);if(window.closeMenu)closeMenu()}
 function dl(name,type,bytes){
  var blob=new Blob([bytes],{type:type});
  try{var f=new File([blob],name,{type:type});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});return}}catch(e){}
@@ -1062,11 +1082,12 @@ function dl(name,type,bytes){
 }
 function nv(id){var v=$('#'+id).value.trim().replace(',','.');return v===''?'':parseFloat(v)}
 document.addEventListener('click',function(e){
- var t=e.target.closest('[data-t],[data-m],[data-ed],[data-ie],[data-ev],[data-ez],[data-en],[data-now],button')||e.target;if(t===document.documentElement||t===document.body)return;var d=t.dataset||{};
+ var t=e.target.closest('[data-t],[data-m],[data-ed],[data-ie],[data-ev],[data-ez],[data-en],[data-now],[data-ds],button')||e.target;if(t===document.documentElement||t===document.body)return;var d=t.dataset||{};
  if(t.id==='fda'){var ni=addDest('');if(ni)ni.focus();updRoute();return}
  if(t.classList&&t.classList.contains('rmd')){var dr=t.closest('.dr');if(dr)dr.remove();renumDest();updRoute();return}
  if(d.now){var nI=$('#'+d.now);if(nI){var nT=new Date();nI.value=pad(nT.getHours())+':'+pad(nT.getMinutes())+':00';['input','change'].forEach(function(ev){nI.dispatchEvent(new Event(ev,{bubbles:true}))});toast('Ora inserita: '+pad(nT.getHours())+':'+pad(nT.getMinutes()))}return}
  if(d.en){ui.mnf=true;ui.mned=+d.en;renderAltro();return window.scrollTo(0,0)}
+ if(d.ds){if(d.ds==='mezzi')return tab('altro');ui.dsec=d.ds==='menu'?null:d.ds;renderDati();return window.scrollTo(0,0)}
  if(d.t)return tab(d.t);
  if(d.m){cur=shift(cur,+d.m);ui.form=false;return render()}
  if(d.ed){ui.form=true;ui.ed=+d.ed;renderGiorni();return window.scrollTo(0,0)}
@@ -1116,9 +1137,10 @@ document.addEventListener('click',function(e){
  if(t.id==='ss'){var a=[1,2,3,4,5].map(function(i){return parseFloat($('#s'+i).value.replace(',','.'))});if(a.some(function(v){return !(v>=0)}))return toast('Controlla i valori');db.s={h168:a[0],notti:a[1],scad:a[2],prev:a[3],pm:a[4]};save();return toast('Soglie salvate ✓')}
  if(t.id==='pm')return pdfMese();
  if(t.id==='pi')return pdfInf();
- if(t.id==='wg'){toast('Apro Scriptable…');location.href=widgetUrl();return}
+ if(t.id==='wg'){db.lw=today();save();toast('Apro Scriptable…');location.href=widgetUrl();return}
  if(t.id==='wc'){var wsrc=document.getElementById('wgsrc').textContent;function wfb(){var ta=document.createElement('textarea');ta.value=wsrc;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Script copiato ✓')}catch(x){toast('Copia non riuscita')}ta.remove()}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(wsrc).then(function(){toast('Script copiato ✓')},wfb);else wfb();return}
+ if(t.id==='ex'){db.lb=today();save()}
  if(t.id==='ex')return dl('backup_guida_'+today()+'.json','application/json',new Uint8Array(new TextEncoder().encode(JSON.stringify(db))));
  if(t.id==='im')return $('#fi2').click();
  if(t.id==='rs'&&confirm('Cancellare TUTTI i dati? Non si può annullare.')){db={g:[],v:[],inf:[],az:[],mn:[],u:{},azm:1,s:db.s};save();renderDati()}
