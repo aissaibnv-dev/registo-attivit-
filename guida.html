@@ -255,7 +255,7 @@ label.lp{display:flex;align-items:center;gap:var(--s2)}
 
 /* ---- registro: giorni senza km in rosso ---- */
 .row{position:relative}
-.row.nokm::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;background:var(--rd)}
+.row.nokm::before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:3px;background:var(--rd)}
 .row .mu .bad{font-weight:700}
 
 /* ---- impegno giornaliero: barre ordinario / esteso ---- */
@@ -305,6 +305,18 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 150px)}
 .mrow .mt small{color:var(--mu);font-size:12px}
 .mrow:active .mt small{color:inherit}
 .mrow svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- Giorni: colori per tipo di giorno (lavorato blu, fermo giallo, festività verde) ---- */
+:root{--k-w:#4f9bd9;--k-f:#f2c230;--k-h:#4cae7a}
+.row.tyw,.row.tyf,.row.tyh,.row.tyv{margin:0 -12px;padding-left:12px;padding-right:12px}
+.row.tyw{background:rgba(79,155,217,.13);box-shadow:inset 4px 0 0 var(--k-w)}
+.row.tyf{background:rgba(242,194,48,.2);box-shadow:inset 4px 0 0 var(--k-f)}
+.row.tyh{background:rgba(76,174,122,.17);box-shadow:inset 4px 0 0 var(--k-h)}
+.row.tyv{background:rgba(120,120,120,.1);box-shadow:inset 4px 0 0 var(--mu)}
+.row.tyw:last-child,.row.tyf:last-child,.row.tyh:last-child,.row.tyv:last-child{border-bottom:0}
+.g>div.kw{border-top:3px solid var(--k-w)}.g>div.kf{border-top:3px solid var(--k-f)}.g>div.kh{border-top:3px solid var(--k-h)}
+.g>div.kw span::before,.g>div.kf span::before,.g>div.kh span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px}
+.g>div.kw span::before{background:var(--k-w)}.g>div.kf span::before{background:var(--k-f)}.g>div.kh span::before{background:var(--k-h)}
 </style></head><body>
 <div id="top"><button class="ib" id="mn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="ti" aria-hidden="true"></span><b id="tt">Giorni</b><span id="tkm" aria-live="polite"><span class="v">0</span><span class="u">km</span></span><div id="tl" aria-hidden="true"></div><div id="tld" aria-hidden="true"></div><div id="tlx" aria-hidden="true"></div><div id="tlb" aria-hidden="true"><div class="br o"><span class="lb">Ord. 13 h</span><span class="tk"><i></i></span><span class="rt"></span></div><div class="br e"><span class="lb">Est. 15 h</span><span class="tk"><i></i></span><span class="rt"></span></div></div></div>
 <div id="v-giorni"></div><div id="v-guida" class="hid"></div><div id="v-mese" class="hid"></div><div id="v-altro" class="hid"></div><div id="v-dati" class="hid"></div>
@@ -761,11 +773,12 @@ function mstats(k){var o={ore:0,nf:0,sab:0,gl:0,km:0,tu:0,fi:0,fa:0,g:0,fm:0,fe:
  segs(e).forEach(function(s){if(s.d.indexOf(k)===0&&s.h>0){o.ore+=s.h;if(!seen[s.d]){seen[s.d]=1;o.gl++;if(wd(s.d)===6)o.sab++}}})});return o}
 
 /* ---- GIORNI ---- */
+function tyC(e){return e.ty==='f'?' tyf':e.ty==='h'?' tyh':e.ty?' tyv':' tyw'}
 function dayRow(e,cd){var w=worked(e),mu=multi(e),sg=segs(e),dest,pl=e.t?e.t+(e.tr?' + '+e.tr:''):'',l2,hh=w;
  if(cd){var last=cd===e.od,sd=sg.filter(function(x){return x.d===cd})[0];hh=sd?sd.h:null;
   var t1=dm(cd)+' '+GG[wd(cd)]+' · '+(last?'chiusura viaggio':'viaggio in corso')+(last&&e.r?' · rientro a '+esc(e.r):'');
   var t2=(last&&e.o?'chiuso alle '+e.o.slice(0,5):'continua')+' · aperto '+dm(e.d)+(e.p?' da '+esc(e.p):'')+(last&&gm2(e)?' · guida '+hm(gm2(e)):'')+ntT(e,cd)+(e.ct?' · cont. '+esc(e.ct):'')+(pl?' · '+pl:'');
-  return '<div class="row tap" data-ed="'+e.id+'"><div class="l"><div>'+t1+(e.pr?' <span class="bad">●</span>':'')+'</div><div class="mu">'+t2+'</div></div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
+  return '<div class="row tap tyw" data-ed="'+e.id+'"><div class="l"><div>'+t1+(e.pr?' <span class="bad">●</span>':'')+'</div><div class="mu">'+t2+'</div></div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
  if(mu){var s0=sg[0];hh=s0?s0.h:null;dest=rtOf(e).join(' → ')||'—';if(e.z)dest+=' · '+e.z;
   l2=(pl?pl+' · ':'')+'aperto '+dm(e.d)+(e.i?' '+e.i.slice(0,5):'')+' · chiuso '+dm(e.od)+(e.o?' '+e.o.slice(0,5):'')+(w!=null?' · totale '+hrs(w):'')+(e.gd?' · guida '+e.gd:'')+(e.gd2?' + '+e.gd2:'')+ntT(e,e.d)+(e.ct?' · cont. '+esc(e.ct):'')+(e.nf?' · notte fuori':'');
  }else{dest=e.ty==='f'?'Fermo aziendale':e.ty==='v'?'Ferie':e.ty==='h'?'Festività':(e.ds&&e.ds.length)?rtOf(e).join(' → ')+(e.z?' · '+e.z:''):e.a?e.a+(e.z?' · '+e.z:''):(e.p||'—');
@@ -773,7 +786,7 @@ function dayRow(e,cd){var w=worked(e),mu=multi(e),sg=segs(e),dest,pl=e.t?e.t+(e.
  if(!e.ty){var iT=impT(e);if(iT)l2=(l2?l2+' · ':'')+iT;var dT=divT(e);if(dT)l2=(l2?l2+' · ':'')+dT}
  if(e.ty)l2=e.n||'';
  var nk=!e.ty&&!(+e.k>0);if(nk)l2=(l2?l2+' · ':'')+'<span class="bad">km mancanti</span>';
- return '<div class="row tap'+(nk?' nokm':'')+'" data-ed="'+e.id+'"><div class="l"><div>'+dm(e.d)+' '+GG[wd(e.d)]+' · '+esc(dest)+(e.pr?' <span class="bad">●</span>':'')+'</div>'+(l2?'<div class="mu">'+l2+'</div>':'')+'</div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
+ return '<div class="row tap'+tyC(e)+(nk?' nokm':'')+'" data-ed="'+e.id+'"><div class="l"><div>'+dm(e.d)+' '+GG[wd(e.d)]+' · '+esc(dest)+(e.pr?' <span class="bad">●</span>':'')+'</div>'+(l2?'<div class="mu">'+l2+'</div>':'')+'</div><div class="r">'+(hh!=null?hrs(hh):'')+'</div></div>'}
 function formDay(){var e=ui.ed!=null?(byId(ui.ed)||{}):{},sp=!!e.ty,hc=sp?'hid':'';
  return '<div class="card"><h2>'+(ui.ed!=null?'Modifica giorno':'Nuovo giorno')+'</h2>'
  +'<div class="fg g1"><label>Data</label><input id="fd" type="date"><div id="fdv" class="nt hid"></div><label>Tipo di giorno</label><select id="fy"><option value="">Lavoro</option><option value="f">Fermo aziendale</option><option value="v">Ferie</option><option value="h">Festività</option></select><div id="wf1" class="'+hc+'"><label>Camion (targa)</label><select id="ft">'+vOpts('c',e.t)+'</select><label>Rimorchio (targa)</label><select id="ftr">'+vOpts('r',e.tr)+'</select><div class="mu" style="margin-top:8px">Camion e rimorchi si aggiungono dalla scheda Altro, sezione Mezzi.</div></div></div>'
@@ -892,7 +905,7 @@ function updDiv(){var b=$('#fdv');if(!b||!$('#fd'))return;var d=$('#fd').value||
  b.className='nt';b.innerHTML=h+'<div class="mu" style="width:100%">Calendario 2027 (DM 282/2026), veicoli oltre 7,5 t su strade extraurbane. Dall\'estero l\'inizio slitta di 4 h; verso l\'estero la fine anticipa di 2 h. Esenzioni e deroghe: vedi decreto.</div>'}
 function renderGiorni(){var ks=entsOf(cur),rl=rowsOf(cur),st=mstats(cur),h=nav();
  var mz=mezziUso(),al=valerts(mz?mz.l:null),mo=db.mn.filter(function(m){return m.st!=='c'&&(!mz||mz.l.indexOf(m.t)>=0)});if(al.length||mo.length)h+='<div class="card"><h2>Scadenze mezzi</h2>'+al.map(function(x){return'<div class="row"><span>'+esc(x.t)+' · '+x.w+'</span><span class="'+(x.l<0?'bad':'wn')+'">'+(x.l<0?'scaduta da '+(-x.l)+' giorni':x.l===0?'scade oggi':'tra '+x.l+' giorni')+'</span></div>'}).join('')+mo.map(function(m){return'<div class="row"><span>'+esc(m.t)+' · manutenzione '+(m.tp==='o'?'ordinaria':'straordinaria')+'</span><span class="bad">aperta dal '+dm(m.d)+'</span></div>'}).join('')+(mz?'<div class="mu" style="margin-top:12px">Mezzi in uso il '+dm(mz.d)+' · tutti i mezzi nella scheda Altro</div>':'')+'</div>';
- h+='<div class="card"><div class="g"><div><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+hrs(st.ore)+'</b><span>ore lavorate</span></div>'+(st.fm||st.fe?'<div><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div>':'')+(st.fh?'<div><b>'+st.fh+'</b><span>festività</span></div>':'')+'</div>'+(ui.form?'':'<button class="btn" id="ng">+ Giorno</button>')+'</div>';
+ h+='<div class="card"><div class="g"><div class="kw"><b>'+st.gl+'</b><span>giorni lavorati</span></div><div><b>'+hrs(st.ore)+'</b><span>ore lavorate</span></div>'+(st.fm||st.fe?'<div class="kf"><b>'+st.fm+'</b><span>fermo aziendale</span></div><div><b>'+st.fe+'</b><span>ferie</span></div>':'')+(st.fh?'<div class="kh"><b>'+st.fh+'</b><span>festività</span></div>':'')+'</div>'+(ui.form?'':'<button class="btn" id="ng">+ Giorno</button>')+'</div>';
  if(ui.form)h+=formDay();
  h+='<div class="card"><h2>Registro ('+ks.length+')</h2>';
  if(!rl.length)h+='<div class="mu">Nessun giorno registrato in questo mese.</div>';
